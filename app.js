@@ -163,9 +163,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
  // A shared check link (/c/<mint>) lands here as ?ca=<mint> and runs the check straight away.
  const q=(new URLSearchParams(location.search).get("ca")||"").trim();
  if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)){if(hf)hf.ca.value=q;if(f)f.ca.value=q;Promise.race([board?0:loadBoard(),new Promise(r=>setTimeout(r,3000))]).then(()=>run(q,hr))}}
-if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
- $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
+// Launch settings: the CA shows in the hero and the closing band, the X link in the header and footer.
+if(CFG.ca){$$("[data-ca],[data-hca]").forEach(b=>b.hidden=false);
+ $$("[data-cav]").forEach(c=>{c.textContent=c.closest("[data-hca]")?short(CFG.ca):CFG.ca;c.title=CFG.ca});
+ $$("[data-copy]").forEach(btn=>{const lab=btn.querySelector("span")||btn,orig=lab.textContent;
+  btn.addEventListener("click",async()=>{let ok=true;try{await navigator.clipboard.writeText(CFG.ca)}catch(err){ok=false}
+   lab.textContent=ok?"Copied":"Copy failed, select the address";btn.classList.toggle("done",ok);clearTimeout(btn._t);btn._t=setTimeout(()=>{lab.textContent=orig;btn.classList.remove("done")},1800)})});
  $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}
+if(/^https:\/\/(x|twitter)\.com\/\w+/.test(CFG.x||"")){$$("[data-xlink]").forEach(a=>{a.href=CFG.x;a.hidden=false})}
 
 // Particle wave along the bottom of the hero: a dotted landscape seen in perspective. Decoration only;
 // drawn once when motion is reduced, paused when off screen, about 30 frames a second otherwise.
