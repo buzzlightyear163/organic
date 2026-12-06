@@ -1,8 +1,6 @@
 // Temporary preview-only check of holder sharing against mainnet. Not on main.
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const H = require('./_holders.cjs');
-const { Connection, PublicKey, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } = require('@solana/web3.js');
+import H from './_holders.cjs';
+import { Connection, PublicKey, TransactionMessage, VersionedTransaction, ComputeBudgetProgram } from '@solana/web3.js';
 
 export async function GET(req) {
   const u = new URL(req.url, 'https://x.test');
