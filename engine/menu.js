@@ -31,8 +31,8 @@ function header() {
   console.log('');
   console.log(line);
   console.log('  ORGANIC · köpmotor');
-  console.log('  Hämtar dina creator fees varje timme och köper den nya');
-  console.log('  coinen med flest riktiga köpare (samma regel som sajten).');
+  console.log('  Hämtar dina creator fees varje timme, köper den nya coinen');
+  console.log('  med flest riktiga köpare och skickar den till $ORGANIC-holders.');
   console.log(line);
 }
 
@@ -56,12 +56,21 @@ async function setup() {
   console.log('  Minsta köp: avgifterna sparas tills det finns minst så här mycket, så att varje köp märks.');
   const mb = await ask(`  Minsta köp i SOL (Enter = ${cur.MIN_BUY_SOL || '1'}): `);
   const mbOk = mb && Number.isFinite(parseFloat(mb.replace(',', '.'))) ? mb.replace(',', '.') : (cur.MIN_BUY_SOL || '1');
+  console.log('');
+  console.log('  Holders: coinen som köps skickas till de största holders som haft minst så här');
+  console.log('  många $ORGANIC hela timmen. Tryck bara Enter om du inte vill ändra något.');
+  const mh = await ask(`  Minsta innehav i $ORGANIC (Enter = ${Number(cur.MIN_HOLD || 1000000).toLocaleString('sv-SE')}): `);
+  const mx = await ask(`  Max antal holders per runda (Enter = ${cur.MAX_HOLDERS || '100'}): `);
+  const whole = (v, d) => { const n = parseInt(String(v || '').replace(/[\s,.]/g, ''), 10); return Number.isFinite(n) && n >= 0 ? String(n) : d; };
   M.writeEnv({
     PRIVATE_KEY: key,
     RPC_URL: rpc || cur.RPC_URL,
     OWN_CA: ca || cur.OWN_CA,
     MIN_BUY_SOL: mbOk,
+    MIN_HOLD: whole(mh, cur.MIN_HOLD || '1000000'),
+    MAX_HOLDERS: whole(mx, cur.MAX_HOLDERS || '100'),
   });
+  if ((mh && whole(mh, '') !== '1000000') || (mx && whole(mx, '') !== '100')) console.log('\n  Du ändrade holder-reglerna. Säg till Claude så att sajten visar samma siffror.');
   console.log('');
   console.log('  Sparat. Skicka plånboksadressen ovan till Claude, så kopplas köploggen på sajten till den.');
   console.log('  Kör sedan "Testkörning" för att se att allt fungerar.');
@@ -86,6 +95,10 @@ async function showStatus() {
   console.log(`  Hämtat totalt:      ${M.sol(st.claimedTotal)} SOL`);
   console.log(`  Köpt totalt:        ${M.sol(st.boughtTotal)} SOL i ${st.buys.length} köp`);
   console.log(`  Ledare just nu:     ${s.leader ? s.leader.symbol + ' (score ' + Number(s.leader.score).toFixed(2) + ')' : s.leaderError ? 'kunde inte läsas' : 'ingen klarar regeln'}`);
+  console.log(`  Holders som får:    ${s.holders != null ? s.holders + ' (av ' + s.snaps + ' saldokontroller den här timmen)' : 'ingen CA inställd än'}`);
+  const sh = st.shares || [];
+  console.log(`  Utdelat totalt:     ${sh.length} rundor, ${sh.reduce((n, x) => n + (x.holders || 0), 0)} utskick till holders`);
+  if ((st.pendingDist || []).length) console.log(`  Väntar på omskick:  ${st.pendingDist.reduce((n, j) => n + (j.shares || []).length, 0)} holders (skickas nästa runda)`);
   console.log(`  Nästa köp:          ${M.utc(s.next)} (${M.sv(s.next)} svensk tid)`);
   if (st.buys.length) {
     console.log('\n  Senaste köpen:');

@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 title ORGANIC motor
-where node >/dev/null 2>nul
+where node >nul 2>nul
 if errorlevel 1 (
   echo.
   echo   Node.js saknas pa datorn.
@@ -12,9 +12,9 @@ if errorlevel 1 (
   pause
   exit /b
 )
-if not exist node_modules\@pump-fun (
+if not exist node_modules\@solana\spl-token (
   echo.
-  echo   Forsta gangen: installerar det motorn behover. Tar en minut...
+  echo   Installerar det motorn behover. Tar en minut...
   call npm install --no-audit --no-fund --loglevel=error
   if errorlevel 1 (
     echo   Installationen misslyckades. Kolla internet och forsok igen.

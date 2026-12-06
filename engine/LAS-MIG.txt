@@ -3,7 +3,7 @@ ORGANIC köpmotor
 
 Vad den gör
 -----------
-Varje hel timme (UTC) gör motorn tre saker:
+Varje hel timme (UTC) gör motorn fyra saker:
   1. Hämtar dina creator fees från pump.fun (även de som ligger kvar på kurvan
      och i poolen efter migration).
   2. Läser vilken ny coin som leder just nu, med samma regel som sajten visar
@@ -12,8 +12,23 @@ Varje hel timme (UTC) gör motorn tre saker:
   3. Köper den coinen via Jupiter för avgifterna, när det finns minst
      1 SOL att köpa för (går att ändra). Köpet syns direkt i köploggen
      på sajten.
-Är det mindre än så, eller klarar ingen coin regeln, sparas avgifterna
-till nästa timme.
+  4. Skickar allt den köpt till $ORGANIC-holders: de 100 största som haft
+     minst 1 000 000 $ORGANIC hela timmen, fördelat efter hur mycket de har.
+     Ingen behöver claima något, coinen dyker upp i deras plånbok.
+Är det mindre än så, klarar ingen coin regeln eller finns ingen holder att
+dela med, sparas avgifterna till nästa timme.
+
+Så räknas holders
+-----------------
+- Motorn kollar alla saldon var 15:e minut och använder det LÄGSTA saldot
+  under timmen. Den som köper precis innan rundan och säljer direkt får inget.
+- Kurvan, poolen och motorns egen plånbok räknas aldrig.
+- Har en holder inget konto för coinen än kostar det cirka 0,002 SOL att
+  skapa det. Det tas från avgifterna innan köpet (för 100 nya holders cirka
+  0,15 SOL). Den SOL:en hamnar i holderns eget konto.
+- Misslyckas ett utskick sparas det och skickas igen nästa runda.
+- Motorn behöver gå i minst 15 minuter innan första rundan, så att den hunnit
+  kolla saldona två gånger.
 
 Så startar du
 -------------
@@ -26,6 +41,13 @@ Så startar du
 3. Välj 2 "Testkörning". Den läser allt på riktigt men skickar ingenting.
 4. Välj 3 "Starta motorn". Låt fönstret vara öppet och datorn vaken.
    Stäng fönstret när du vill stoppa den.
+
+Uppdatera från en äldre version
+-------------------------------
+Stäng motorn, packa upp den nya zip-filen i SAMMA mapp och ersätt filerna.
+Din nyckel (.env) och historiken (state.json) ligger kvar. Dubbelklicka
+start.bat, den installerar det nya som behövs, och lägg in CA:n under val 1
+om du inte redan gjort det.
 
 Viktigt
 -------
@@ -44,7 +66,14 @@ MIN_BUY_SOL=1       minsta köp. Mindre än så sparas till nästa timme.
                     Ändrar du den: säg till Claude så att sajten visar samma siffra
 MAX_BUY_SOL=0       tak per köp (0 = inget tak)
 OWN_CA=             CA för $ORGANIC. Behövs för att hämta avgifter som
-                    ligger kvar på kurvan och i poolen
+                    ligger kvar på kurvan och i poolen, och för att veta
+                    vilka holders som ska få coinen
+MIN_HOLD=1000000    minsta innehav i $ORGANIC för att få en del
+MAX_HOLDERS=100     max antal holders per runda (de största först)
+                    Ändrar du någon av dem: säg till Claude så att sajten
+                    visar samma siffror
+EXCLUDE=            plånböcker som aldrig ska få något (till exempel en
+                    börs), separerade med komma
 RPC_URL=            egen RPC-länk (till exempel Helius) gör motorn stabilare
 
 Loggar
