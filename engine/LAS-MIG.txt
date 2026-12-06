@@ -1,0 +1,50 @@
+ORGANIC köpmotor
+================
+
+Vad den gör
+-----------
+Varje hel timme (UTC) gör motorn tre saker:
+  1. Hämtar dina creator fees från pump.fun (även de som ligger kvar på kurvan
+     och i poolen efter migration).
+  2. Läser vilken ny coin som leder just nu, med samma regel som sajten visar
+     (skapad senaste 7 dagarna, organic score 55+, minst $20K volym senaste
+     timmen, från en launchpad).
+  3. Köper den coinen via Jupiter för avgifterna. Köpet syns direkt i
+     köploggen på sajten.
+Klarar ingen coin regeln väntar avgifterna till nästa timme.
+
+Så startar du
+-------------
+1. Dubbelklicka start.bat.
+   Första gången installeras det motorn behöver (tar ungefär en minut).
+   Saknas Node.js öppnas en sida där du laddar ner LTS-versionen. Installera
+   den och dubbelklicka start.bat igen.
+2. Välj 1 "Ställ in plånbok" och klistra in den privata nyckeln till plånboken
+   som skapar $ORGANIC. Nyckeln sparas bara i filen .env i den här mappen.
+3. Välj 2 "Testkörning". Den läser allt på riktigt men skickar ingenting.
+4. Välj 3 "Starta motorn". Låt fönstret vara öppet och datorn vaken.
+   Stäng fönstret när du vill stoppa den.
+
+Viktigt
+-------
+- När du skapar coinen på pump.fun: välj vanliga creator fees (inte
+  Holder Rewards eller fee sharing). Annars går avgifterna inte till dig.
+- Claima inte avgifterna själv på pump.fun. Motorn gör det, och räknar bara
+  det den själv hämtar som köpbudget.
+- Låt det ligga minst 0,02 SOL i plånboken för nätverksavgifter.
+- Dela aldrig filen .env med någon.
+
+Inställningar (i .env, ändras sällan)
+--------------------------------------
+BUY_PERCENT=100     hur stor del av avgifterna som köper (100 = allt)
+RESERVE_SOL=0.02    SOL som alltid ligger kvar för nätverksavgifter
+MIN_BUY_SOL=0.01    minsta köp. Mindre än så sparas till nästa timme
+MAX_BUY_SOL=0       tak per köp (0 = inget tak)
+OWN_CA=             CA för $ORGANIC. Behövs för att hämta avgifter som
+                    ligger kvar på kurvan och i poolen
+RPC_URL=            egen RPC-länk (till exempel Helius) gör motorn stabilare
+
+Loggar
+------
+logs\motor-ÅÅÅÅ-MM.log   allt motorn gjort
+logs\kop.csv              varje köp (tid, coin, SOL, transaktion)

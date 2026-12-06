@@ -293,3 +293,4 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 .chn a{color:var(--mint);margin-left:6px;white-space:nowrap}
 @media (max-width:760px){.chl{grid-template-columns:repeat(2,minmax(0,1fr))}.chc .chip{display:none}}
 @media (max-width:560px){.chk{padding:20px 18px 18px}.chf{flex-direction:column}.chf input{flex:none;width:100%}.chf .btn{width:100%}}
+#check{scroll-margin-top:96px}
