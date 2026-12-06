@@ -9,11 +9,12 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&l
 export default async function handler(req) {
   const u = new URL(req.url), origin = u.origin;
   const c = u.searchParams.get('c') || '', b = u.searchParams.get('b') || '';
-  let img, dest, title, desc;
+  let img, dest, title, desc, self;
   if (MINT.test(c)) {
     // A new image URL every 10 minutes, so a fresh share shows the coin as it is now.
     img = `${origin}/api/card?c=${c}&t=${Math.floor(Date.now() / 6e5)}`;
     dest = `${origin}/?ca=${c}`;
+    self = `${origin}/c/${c}`;
     let sym = '';
     try {
       const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${c}`, { headers: { accept: 'application/json' } });
@@ -25,6 +26,7 @@ export default async function handler(req) {
   } else if (SIG.test(b)) {
     img = `${origin}/api/card?b=${b}`;
     dest = `${origin}/#buys`;
+    self = `${origin}/b/${b}`;
     title = '$ORGANIC bought a coin real people are buying';
     desc = 'Bought with creator fees, verified on-chain. Only buys real buyers.';
   } else {
@@ -37,7 +39,7 @@ export default async function handler(req) {
 <meta property="og:site_name" content="ORGANIC">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${esc(u.href)}">
+<meta property="og:url" content="${esc(self)}">
 <meta property="og:image" content="${esc(img)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
