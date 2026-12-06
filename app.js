@@ -9,6 +9,7 @@ const usdK=n=>n>=1e6?"$"+(n/1e6).toFixed(2)+"M":n>=1e3?"$"+(n/1e3).toFixed(1)+"K
 const age=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}m`:m<2880?`${Math.floor(m/60)}h ${pad(m%60)}m`:`${Math.floor(m/1440)}d ${Math.floor(m%1440/60)}h`};
 const ageS=ms=>{const h=ms/36e5;return h<1?Math.max(1,Math.round(ms/6e4))+"m":h<48?Math.floor(h)+"h":Math.floor(h/24)+"d"};
 const short=w=>w?w.slice(0,4)+"…"+w.slice(-4):"";
+const shareX=(text,path)=>`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin+path)}`;
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const WAIT='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3"/><path d="M6 3.9V6l1.4 1"/></svg>';
 const OK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.3l2.3 2.3 4.9-5.2"/></svg>',NO='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.3 3.3l5.4 5.4M8.7 3.3l-5.4 5.4"/></svg>';
@@ -102,7 +103,7 @@ const hm=t=>{const d=new Date(t);return `${pad(d.getUTCHours())}:${pad(d.getUTCM
 const day=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
 const when=t=>isToday(t)?hm(t):`${day(t)} · ${hm(t)}`;
 const tok=n=>n>=1e9?(n/1e9).toFixed(2)+"B":n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":n.toFixed(0);
-const doneRow=(b,i)=>`<div class="slot done"><span class="t">${hm(b.t)}${isToday(b.t)?"":`<small>${day(b.t)}</small>`}</span><span class="c"><span class="av sm" data-bav="${i}"></span><span><b>${esc(b.symbol)}</b> <small>${tok(b.tokens)} tokens</small></span></span><span class="a">${b.sol.toFixed(3)} SOL</span><span class="x"><a href="https://solscan.io/tx/${esc(b.sig)}" target="_blank" rel="noopener"><span class="xl">View tx</span><span class="xs">${b.sol.toFixed(3)} SOL</span> ↗</a></span></div>`;
+const doneRow=(b,i)=>`<div class="slot done"><span class="t">${hm(b.t)}${isToday(b.t)?"":`<small>${day(b.t)}</small>`}</span><span class="c"><span class="av sm" data-bav="${i}"></span><span><b>${esc(b.symbol)}</b> <small>${tok(b.tokens)} tokens</small></span></span><span class="a">${b.sol.toFixed(3)} SOL</span><span class="x"><a href="https://solscan.io/tx/${esc(b.sig)}" target="_blank" rel="noopener"><span class="xl">View tx</span><span class="xs">${b.sol.toFixed(3)} SOL</span> ↗</a><a class="shx" href="${shareX(`$ORGANIC just bought $${b.symbol} with ${b.sol.toFixed(2)} SOL in creator fees. It only buys the new coin real people are buying.`,"/b/"+b.sig)}" target="_blank" rel="noopener">Share</a></span></div>`;
 function renderSlots(){const box=$("[data-buys]");if(!box)return;const n=new Date(),L=board?board.coins.find(c=>c.pass):null,done=(buys&&buys.buys)||[];
  const key=n.getUTCHours()+"|"+(board?(L?L.id:"none"):"wait")+"|"+done.length+":"+(done[0]?done[0].sig:"");if(key===renderSlots.key)return;renderSlots.key=key;
  const sub=!board?"reading Jupiter…":L?"leads right now":"nothing passes yet";let h="";
@@ -142,19 +143,23 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
    else if(pend&&!fails.length)note=`Too new to judge. Jupiter hasn’t given it an organic score yet${c.traders?` (${c.traders.toLocaleString("en-US")} traders so far)`:""}. Check again in a little while: $ORGANIC only buys once it scores 55 or more.`;
    else if(pend)note=`Not scored by Jupiter yet, and it doesn’t pass: ${fails.join(", ")}.`;
    else note=`Doesn’t pass: ${fails.join(", ")}. $ORGANIC won’t buy it.`;
+   const sym="$"+c.symbol,stext=j.pass?`${sym} passes the $ORGANIC rule. Organic score ${c.score.toFixed(0)} on Jupiter: real people are buying it.`:pend&&!fails.length?`${sym} is too new for Jupiter’s organic score. $ORGANIC waits for real buyers before it buys.`:pend?`${sym} isn’t scored by Jupiter yet, and it doesn’t pass the $ORGANIC rule.`:`${sym} scores ${c.score.toFixed(0)} on Jupiter’s organic score. It doesn’t pass the $ORGANIC rule.`,surl=shareX(stext,"/c/"+c.id);
    out.innerHTML=`<div class="chc"><span class="av" data-chav></span><div class="cn"><b>${esc(c.symbol)}</b><small>${esc(c.name||"")}${c.launchpad?" · "+esc(c.launchpad):""}${c.mcap?" · MC "+usdK(c.mcap):""}</small></div><span class="chip ${j.pass?"top":""}">${verdict}</span></div>
     <div class="chl">${row(k.fresh,"New",c.ageMs!=null?age(c.ageMs)+" old":"unknown age","≤ 7 days")}${pend?row(null,"Real buyers","not scored yet","≥ 55"):row(k.score,"Real buyers","score "+c.score.toFixed(2),"≥ 55")}${row(k.volume,"Actually traded",usd2(c.vol)+" / 1 h","≥ $20K")}${row(k.launchpad,"A real launch",c.excluded.length?esc(c.excluded[0])+" token":c.launchpad?esc(c.launchpad):"no launchpad","launchpad")}</div>
-    <p class="chn">${note} <a href="https://jup.ag/tokens/${esc(c.id)}" target="_blank" rel="noopener">Open on Jupiter ↗</a></p>`;
+    <p class="chn">${note} <a href="https://jup.ag/tokens/${esc(c.id)}" target="_blank" rel="noopener">Open on Jupiter ↗</a><a class="shr" href="${surl}" target="_blank" rel="noopener">Share this check ↗</a></p>`;
    avatar($("[data-chav]",out),c);
    if(hero){const mini=(ok,t)=>`<span class="${ok===null?"wait":ok?"ok":"no"}">${ok===null?WAIT:ok?OK:NO}${t}</span>`;
-    hero.innerHTML=`<div class="hr1"><span class="av sm" data-hav></span><b>${esc(c.symbol)}</b><span class="chip ${j.pass?"top":""}">${j.pass?"Real buyers · passes":verdict}</span></div><div class="hr2">${mini(k.fresh,c.ageMs!=null?age(c.ageMs)+" old":"age ?")}${pend?mini(null,"not scored yet"):mini(k.score,"score "+c.score.toFixed(0))}${mini(k.volume,usdK(c.vol)+" / 1h")}${mini(k.launchpad,c.launchpad||"no launchpad")}</div><div class="hr3">${note.replace(/<[^>]+>/g,"")}<a href="#check">Full check ↓</a></div>`;
+    hero.innerHTML=`<div class="hr1"><span class="av sm" data-hav></span><b>${esc(c.symbol)}</b><span class="chip ${j.pass?"top":""}">${j.pass?"Real buyers · passes":verdict}</span></div><div class="hr2">${mini(k.fresh,c.ageMs!=null?age(c.ageMs)+" old":"age ?")}${pend?mini(null,"not scored yet"):mini(k.score,"score "+c.score.toFixed(0))}${mini(k.volume,usdK(c.vol)+" / 1h")}${mini(k.launchpad,c.launchpad||"no launchpad")}</div><div class="hr3">${note.replace(/<[^>]+>/g,"")}<a href="#check">Full check ↓</a><a href="${surl}" target="_blank" rel="noopener">Share ↗</a></div>`;
     avatar($("[data-hav]",hero),c)}}
   catch(e){say("Couldn’t reach Jupiter. Try again in a moment.")}}
  const hf=$("[data-hck]"),hr=$("[data-hres]");
  if(hf){const go=()=>{const ca=hf.ca.value.trim();if(ca){if(f)f.ca.value=ca;run(ca,hr)}};hf.addEventListener("submit",e=>{e.preventDefault();go()});
   hf.ca.addEventListener("paste",()=>setTimeout(()=>{if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(hf.ca.value.trim()))go()},0))}
  if(f){f.addEventListener("submit",e=>{e.preventDefault();const ca=f.ca.value.trim();if(ca)run(ca)});
-  f.ca.addEventListener("paste",()=>setTimeout(()=>{const ca=f.ca.value.trim();if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca))run(ca)},0))}}
+  f.ca.addEventListener("paste",()=>setTimeout(()=>{const ca=f.ca.value.trim();if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca))run(ca)},0))}
+ // A shared check link (/c/<mint>) lands here as ?ca=<mint> and runs the check straight away.
+ const q=(new URLSearchParams(location.search).get("ca")||"").trim();
+ if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)){if(hf)hf.ca.value=q;if(f)f.ca.value=q;Promise.race([board?0:loadBoard(),new Promise(r=>setTimeout(r,3000))]).then(()=>run(q,hr))}}
 if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
  $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
  $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}

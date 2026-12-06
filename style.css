@@ -213,7 +213,8 @@ h1 em{font-style:normal;color:var(--mint)}
 .slot .c b{color:var(--ink);font-weight:500}
 .slot .c small{font:12px var(--mono);color:var(--ink3)}
 .slot .a{font:13px var(--mono);color:var(--faint)}
-.slot .x{text-align:right;font:12.5px var(--mono);color:var(--ink3)}
+.slot .x{display:flex;justify-content:flex-end;align-items:center;gap:10px;font:12.5px var(--mono);color:var(--ink3)}
+.slot .x a.shx{color:var(--ink2);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;font-size:12px}.slot .x a.shx:hover{color:var(--ink);border-color:var(--faint);text-decoration:none}
 .slot.now{background:linear-gradient(90deg,rgba(143,227,176,.07),rgba(143,227,176,0) 70%);box-shadow:inset 2px 0 0 var(--mint)}
 .slot.now .t{color:var(--mint)}
 .slot.sch:nth-child(2){opacity:.62}.slot.sch:nth-child(3){opacity:.44}.slot.sch:nth-child(4){opacity:.3}
@@ -291,6 +292,7 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 .chx .l{grid-area:l;font:11.5px var(--mono);color:var(--faint)}
 .chn{margin:16px 0 0;font-size:14px;color:var(--ink2)}
 .chn a{color:var(--mint);margin-left:6px;white-space:nowrap}
+.chn a.shr{margin-left:14px}
 @media (max-width:760px){.chl{grid-template-columns:repeat(2,minmax(0,1fr))}.chc .chip{display:none}}
 @media (max-width:560px){.chk{padding:20px 18px 18px}.chf{flex-direction:column}.chf input{flex:none;width:100%}.chf .btn{width:100%}}
 #check{scroll-margin-top:96px}
@@ -316,7 +318,7 @@ h1.hh em{font-variant-numeric:tabular-nums}
 .hres .hr2 svg{width:11px;height:11px;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hres .hr2 .ok svg{stroke:var(--mint)}.hres .hr2 .no{color:var(--ink3)}.hres .hr2 .no svg{stroke:var(--ink3)}
 .hres .hr3{margin-top:10px;font-size:13px;color:var(--ink2)}
-.hres .hr3 a{color:var(--mint);margin-left:4px}
+.hres .hr3 a{color:var(--mint);margin-left:4px}.hres .hr3 a+a{margin-left:12px}
 .hlinks{display:flex;gap:22px;margin-top:20px;font-size:14px}
 .hlinks a{color:var(--ink2)}.hlinks a:hover{color:var(--ink)}
 .hlinks .hbuy{color:var(--mint)}
