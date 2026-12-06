@@ -1,6 +1,13 @@
 {
   "rewrites": [
-    { "source": "/c/:mint", "destination": "/api/share?c=:mint" },
-    { "source": "/b/:sig", "destination": "/api/share?b=:sig" }
-  ]
+    {
+      "source": "/c/:mint",
+      "destination": "/api/share?c=:mint"
+    },
+    {
+      "source": "/b/:sig",
+      "destination": "/api/share?b=:sig"
+    }
+  ],
+  "cleanUrls": true
 }

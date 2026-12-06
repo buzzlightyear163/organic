@@ -20,7 +20,7 @@ function avatar(el,c){el.textContent="";if(c.icon){const i=new Image();i.alt="";
 const coinUrl=id=>"https://jup.ag/tokens/"+id;
 
 $$(".tabs button").forEach(b=>b.addEventListener("click",()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab)}));
-const nav=$("[data-nav]"),NL=$$(".navl a"),NS=NL.map(a=>$(a.getAttribute("href")));
+const nav=$("[data-nav]"),NL=$$('.navl a[href^="#"]'),NS=NL.map(a=>$(a.getAttribute("href")));
 // The header underline follows the section in view; the hero counts as the live table.
 const onScroll=()=>{nav.classList.toggle("on",scrollY>8);let k=0;NS.forEach((sec,i)=>{if(sec&&sec.getBoundingClientRect().top<innerHeight*.45)k=i});NL.forEach((a,i)=>a.classList.toggle("on",i===k))};
 addEventListener("scroll",onScroll,{passive:true});onScroll();

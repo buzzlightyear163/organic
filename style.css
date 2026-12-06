@@ -377,3 +377,4 @@ h1 em{font-style:normal;color:var(--mint);font-variant-numeric:tabular-nums}
 .hca+.lscan{margin-top:14px}
 .bbuy{white-space:nowrap}
 @media (max-width:440px){.top .livepill{display:none}.nr{gap:9px}}
+.dlink2{display:inline-flex;align-items:center;gap:6px;margin-top:20px;font-size:14.5px;color:var(--mint)}.dlink2:hover{text-decoration:underline;text-underline-offset:3px}
