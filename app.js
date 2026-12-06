@@ -29,7 +29,8 @@ async function loadBoard(){try{const r=await fetch("/api/board"+(CFG.ca?"?exclud
 function render(){
  const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
  const tv=cs.reduce((a,c)=>a+c.vol,0),to=cs.reduce((a,c)=>a+c.org,0);
- if(tv)roll($('[data-f="agg"]'),(tv-to)/tv*100,1," %");
+ if(tv){const p=(tv-to)/tv*100,el=$('[data-f="hpct"]');if(el){if(el.textContent==="Most")el.textContent="0.0%";roll(el,p,1,"%")}}
+ $$('[data-f="scan2"],[data-f="scanned2"]').forEach(e=>e.textContent=board.scanned||cs.length);
  $('[data-f="passing"]').textContent=pass.length;
  $$('[data-n="sym"]').forEach(e=>e.textContent=pass[0]?pass[0].symbol:"nothing passes yet");
  if(L){$("[data-lead]").classList.remove("wait");
@@ -126,10 +127,10 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
 // Check any coin against the rule
 {const f=$("[data-chk]"),out=$("[data-chr]");
  const row=(ok,name,val,lim)=>`<div class="chx ${ok?"ok":"no"}"><span class="i">${ok?OK:NO}</span><span class="n">${name}</span><span class="v">${val}</span><span class="l">${lim}</span></div>`;
- async function run(ca){out.hidden=false;out.innerHTML=`<div class="chm">Checking on Jupiter…</div>`;
+ async function run(ca,hero){out.hidden=false;out.innerHTML=`<div class="chm">Checking on Jupiter…</div>`;const say=m=>{out.innerHTML=`<div class="chm">${m}</div>`;if(hero)hero.innerHTML=`<div class="hm">${m}</div>`};if(hero){hero.hidden=false;hero.innerHTML=`<div class="hm">Checking on Jupiter…</div>`}
   try{const r=await fetch(`/api/check?mint=${encodeURIComponent(ca)}`);const j=await r.json();
-   if(j.error){out.innerHTML=`<div class="chm">${esc(j.error)}</div>`;return}
-   if(!j.found){out.innerHTML=`<div class="chm">Jupiter doesn’t know this coin yet.</div>`;return}
+   if(j.error){say(esc(j.error));return}
+   if(!j.found){say("Jupiter doesn’t know this coin yet.");return}
    const c=j.coin,k=j.checks,fails=[!k.fresh&&"age",!k.score&&"score",!k.volume&&"volume",!k.launchpad&&"launch"].filter(Boolean);
    let note="";
    if(j.pass&&board){const passing=board.coins.filter(x=>x.pass&&x.id!==CFG.ca);const rank=passing.filter(x=>x.id!==c.id&&x.score>c.score).length+1;
@@ -139,8 +140,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
    out.innerHTML=`<div class="chc"><span class="av" data-chav></span><div class="cn"><b>${esc(c.symbol)}</b><small>${esc(c.name||"")}${c.launchpad?" · "+esc(c.launchpad):""}${c.mcap?" · MC "+usdK(c.mcap):""}</small></div><span class="chip ${j.pass?"top":""}">${j.pass?"Passes the rule":"Fails: "+fails.join(", ")}</span></div>
     <div class="chl">${row(k.fresh,"New",c.ageMs!=null?age(c.ageMs)+" old":"unknown age","≤ 7 days")}${row(k.score,"Real buyers","score "+c.score.toFixed(2),"≥ 55")}${row(k.volume,"Actually traded",usd2(c.vol)+" / 1 h","≥ $20K")}${row(k.launchpad,"A real launch",c.excluded.length?esc(c.excluded[0])+" token":c.launchpad?esc(c.launchpad):"no launchpad","launchpad")}</div>
     <p class="chn">${note} <a href="https://jup.ag/tokens/${esc(c.id)}" target="_blank" rel="noopener">Open on Jupiter ↗</a></p>`;
-   avatar($("[data-chav]",out),c)}
-  catch(e){out.innerHTML=`<div class="chm">Couldn’t reach Jupiter. Try again in a moment.</div>`}}
+   avatar($("[data-chav]",out),c);
+   if(hero){const mini=(ok,t)=>`<span class="${ok?"ok":"no"}">${ok?OK:NO}${t}</span>`;
+    hero.innerHTML=`<div class="hr1"><span class="av sm" data-hav></span><b>${esc(c.symbol)}</b><span class="chip ${j.pass?"top":""}">${j.pass?"Real buyers · passes":"Fails: "+fails.join(", ")}</span></div><div class="hr2">${mini(k.fresh,c.ageMs!=null?age(c.ageMs)+" old":"age ?")}${mini(k.score,"score "+c.score.toFixed(0))}${mini(k.volume,usdK(c.vol)+" / 1h")}${mini(k.launchpad,c.launchpad||"no launchpad")}</div><div class="hr3">${note.replace(/<[^>]+>/g,"")}<a href="#check">Full check ↓</a></div>`;
+    avatar($("[data-hav]",hero),c)}}
+  catch(e){say("Couldn’t reach Jupiter. Try again in a moment.")}}
+ const hf=$("[data-hck]"),hr=$("[data-hres]");
+ if(hf){const go=()=>{const ca=hf.ca.value.trim();if(ca){if(f)f.ca.value=ca;run(ca,hr)}};hf.addEventListener("submit",e=>{e.preventDefault();go()});
+  hf.ca.addEventListener("paste",()=>setTimeout(()=>{if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(hf.ca.value.trim()))go()},0))}
  if(f){f.addEventListener("submit",e=>{e.preventDefault();const ca=f.ca.value.trim();if(ca)run(ca)});
   f.ca.addEventListener("paste",()=>setTimeout(()=>{const ca=f.ca.value.trim();if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca))run(ca)},0))}}
 if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;

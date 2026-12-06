@@ -294,3 +294,31 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 @media (max-width:760px){.chl{grid-template-columns:repeat(2,minmax(0,1fr))}.chc .chip{display:none}}
 @media (max-width:560px){.chk{padding:20px 18px 18px}.chf{flex-direction:column}.chf input{flex:none;width:100%}.chf .btn{width:100%}}
 #check{scroll-margin-top:96px}
+
+/* hero v6: value first */
+.eyebrow b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+h1.hh{font-size:clamp(40px,4.4vw,66px);line-height:1.02;letter-spacing:-.045em}
+.hero{grid-template-columns:minmax(0,6fr) minmax(0,6fr)}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}}
+h1.hh em{font-variant-numeric:tabular-nums}
+.hck{display:flex;gap:8px;margin-top:28px;padding:6px;border:1px solid var(--line2);border-radius:16px;background:rgba(7,13,10,.7);max-width:560px;transition:border-color .2s}
+.hck:focus-within{border-color:rgba(143,227,176,.45)}
+.hck input{flex:1;min-width:0;height:46px;padding:0 12px;border:0;background:none;color:var(--ink);font:14px var(--mono);outline:none}
+.hck input::placeholder{color:var(--ink3)}
+.hck .btn{height:46px;border-radius:11px;padding:0 22px}
+.hres{max-width:560px;margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
+.hres .hm{font:13px var(--mono);color:var(--ink3)}
+.hres .hr1{display:flex;align-items:center;gap:10px}
+.hres .hr1 b{font-weight:500;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hres .hr1 .chip{margin-left:auto}
+.hres .hr2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font:12.5px var(--mono);color:var(--ink2)}
+.hres .hr2 span{display:inline-flex;align-items:center;gap:6px}
+.hres .hr2 svg{width:11px;height:11px;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hres .hr2 .ok svg{stroke:var(--mint)}.hres .hr2 .no{color:var(--ink3)}.hres .hr2 .no svg{stroke:var(--ink3)}
+.hres .hr3{margin-top:10px;font-size:13px;color:var(--ink2)}
+.hres .hr3 a{color:var(--mint);margin-left:4px}
+.hlinks{display:flex;gap:22px;margin-top:20px;font-size:14px}
+.hlinks a{color:var(--ink2)}.hlinks a:hover{color:var(--ink)}
+.hlinks .hbuy{color:var(--mint)}
+.hsrc{display:block;margin-top:14px;font:11.5px var(--mono);color:var(--faint);max-width:44em}
+@media (max-width:560px){.logo-tile{width:64px;height:64px;border-radius:18px;margin-bottom:18px}.logo-tile svg{width:36px;height:36px}h1.hh{font-size:clamp(36px,10vw,44px)}.hck{margin-top:22px}.hck .btn{padding:0 16px}}
