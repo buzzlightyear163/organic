@@ -52,7 +52,18 @@ function parse(tx, w, sig) {
     const d = BigInt(p.uiTokenAmount.amount) - BigInt(q ? q.uiTokenAmount.amount : 0);
     if (d > 0n && (!got || d > got.raw)) got = { mint: p.mint, raw: d, dec: p.uiTokenAmount.decimals };
   }
-  if (got && dl < -1e6) return { kind: 'buy', sig, t, mint: got.mint, tokens: Number(got.raw) / 10 ** got.dec, sol: -dl / 1e9 };
+  // SOL can leave as native lamports or as wrapped SOL from a token account; count both.
+  let wsol = 0n;
+  for (const p of post) {
+    if (p.owner !== w || p.mint !== SOL) continue;
+    const q = pre.find((x) => x.accountIndex === p.accountIndex);
+    wsol += BigInt(p.uiTokenAmount.amount) - BigInt(q ? q.uiTokenAmount.amount : 0);
+  }
+  for (const q of pre) {
+    if (q.owner === w && q.mint === SOL && !post.some((x) => x.accountIndex === q.accountIndex)) wsol -= BigInt(q.uiTokenAmount.amount);
+  }
+  const spent = -(dl + Number(wsol));
+  if (got && spent > 1e6) return { kind: 'buy', sig, t, mint: got.mint, tokens: Number(got.raw) / 10 ** got.dec, sol: spent / 1e9 };
   if (!got && dl > 0 && keys.some((k) => k === PUMP || k === PUMP_AMM)) {
     const logs = (tx.meta.logMessages || []).join(' ');
     if (/CollectCreatorFee|collect_creator_fee|CollectCoinCreatorFee|collect_coin_creator_fee/i.test(logs)) return { kind: 'claim', sig, t, sol: dl / 1e9 };
