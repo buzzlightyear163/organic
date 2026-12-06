@@ -1,0 +1,384 @@
+'use strict';
+// ORGANIC buy engine.
+// Every hour (UTC) it: 1) claims the wallet's pump.fun creator fees (bonding curve + PumpSwap),
+// 2) reads the leader from the site's own board (same rule the site shows),
+// 3) buys the leader through Jupiter with the claimed fees. If nothing passes the rule, the fees wait.
+
+const fs = require('fs');
+const path = require('path');
+const {
+  Connection, Keypair, PublicKey, VersionedTransaction, TransactionMessage, ComputeBudgetProgram,
+} = require('@solana/web3.js');
+const bs58mod = require('bs58');
+const bs58 = bs58mod.default || bs58mod;
+const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
+
+const DIR = __dirname;
+const ENV = path.join(DIR, '.env');
+const STATE = path.join(DIR, 'state.json');
+const LOGDIR = path.join(DIR, 'logs');
+const LOCK = path.join(DIR, 'motor.lock');
+const SOL_MINT = 'So11111111111111111111111111111111111111112';
+const JUP = 'https://api.jup.ag/swap/v2';
+const LAMPORTS = 1e9;
+
+const DEFAULTS = {
+  PRIVATE_KEY: '',
+  RPC_URL: 'https://api.mainnet-beta.solana.com',
+  SITE_URL: 'https://organic-rust-five.vercel.app',
+  OWN_CA: '',
+  BUY_PERCENT: '100',
+  RESERVE_SOL: '0.02',
+  MIN_BUY_SOL: '0.01',
+  MAX_BUY_SOL: '0',
+  MIN_CLAIM_SOL: '0.002',
+  PRIORITY_MICROLAMPORTS: '100000',
+  JUP_API_KEY: '',
+};
+
+// ---------- config ----------
+function readEnv() {
+  const out = { ...DEFAULTS };
+  if (fs.existsSync(ENV)) {
+    for (const line of fs.readFileSync(ENV, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+      if (m) out[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
+    }
+  }
+  return out;
+}
+
+function writeEnv(values) {
+  const cur = { ...readEnv(), ...values };
+  const lines = [
+    '# ORGANIC motor. Dela ALDRIG den har filen med nagon: PRIVATE_KEY ar nyckeln till planboken.',
+    ...Object.keys(DEFAULTS).map((k) => `${k}=${cur[k] ?? ''}`),
+  ];
+  fs.writeFileSync(ENV, lines.join('\r\n') + '\r\n');
+}
+
+function parseKey(s) {
+  s = (s || '').trim();
+  if (!s) throw new Error('Ingen nyckel inlagd. Välj "Ställ in plånbok" först.');
+  try {
+    if (s.startsWith('[')) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));
+    return Keypair.fromSecretKey(bs58.decode(s));
+  } catch {
+    throw new Error('Nyckeln ser inte rätt ut. Den ska vara den långa privata nyckeln från Phantom.');
+  }
+}
+
+function num(v, d) { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : d; }
+
+function loadConfig() {
+  const e = readEnv();
+  return {
+    raw: e,
+    rpc: e.RPC_URL || DEFAULTS.RPC_URL,
+    site: (e.SITE_URL || DEFAULTS.SITE_URL).replace(/\/+$/, ''),
+    ownCa: (e.OWN_CA || '').trim(),
+    pct: Math.max(0, Math.min(100, num(e.BUY_PERCENT, 100))),
+    reserve: Math.round(num(e.RESERVE_SOL, 0.02) * LAMPORTS),
+    minBuy: Math.round(num(e.MIN_BUY_SOL, 0.01) * LAMPORTS),
+    maxBuy: Math.round(num(e.MAX_BUY_SOL, 0) * LAMPORTS),
+    minClaim: Math.round(num(e.MIN_CLAIM_SOL, 0.002) * LAMPORTS),
+    priority: Math.round(num(e.PRIORITY_MICROLAMPORTS, 100000)),
+    jupKey: (e.JUP_API_KEY || '').trim(),
+  };
+}
+
+// ctx = { cfg, conn, sdk, kp }  (kp may be { publicKey } only, for read-only checks)
+function makeContext({ requireKey = true, publicKey } = {}) {
+  const cfg = loadConfig();
+  const conn = new Connection(cfg.rpc, 'confirmed');
+  const sdk = new OnlinePumpSdk(conn);
+  let kp;
+  if (publicKey) kp = { publicKey: new PublicKey(publicKey) };
+  else if (requireKey) kp = parseKey(cfg.raw.PRIVATE_KEY);
+  return { cfg, conn, sdk, kp };
+}
+
+// ---------- state + log ----------
+function loadState() {
+  try { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0, ...JSON.parse(fs.readFileSync(STATE, 'utf8')) }; }
+  catch { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0 }; }
+}
+function saveState(st) { fs.writeFileSync(STATE, JSON.stringify(st, null, 2)); }
+
+const sol = (l) => (Number(l) / LAMPORTS).toFixed(4);
+const utc = (d = new Date()) => d.toISOString().slice(11, 16) + ' UTC';
+const sv = (d = new Date()) => d.toLocaleTimeString('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' });
+const solscan = (sig) => `https://solscan.io/tx/${sig}`;
+
+let quiet = false;
+function log(msg) {
+  const line = `[${sv()}] ${msg}`;
+  if (!quiet) console.log(line);
+  try {
+    fs.mkdirSync(LOGDIR, { recursive: true });
+    fs.appendFileSync(path.join(LOGDIR, `motor-${new Date().toISOString().slice(0, 7)}.log`), `${new Date().toISOString()} ${msg}\n`);
+  } catch { /* logging must never stop the engine */ }
+}
+function setQuiet(q) { quiet = q; }
+
+// ---------- http ----------
+async function getJson(url, headers = {}) {
+  const r = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(25000) });
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { j = null; }
+  if (!r.ok) throw new Error(`${r.status} ${(j && (j.error || j.message)) || text.slice(0, 120)}`);
+  return j;
+}
+async function postJson(url, body, headers = {}) {
+  const r = await fetch(url, {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', ...headers },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(60000),
+  });
+  const text = await r.text();
+  let j; try { j = JSON.parse(text); } catch { j = null; }
+  if (!r.ok) throw new Error(`${r.status} ${(j && (j.error || j.message)) || text.slice(0, 120)}`);
+  return j;
+}
+
+// ---------- chain ----------
+async function buildTx(conn, payer, ixs, microLamports) {
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+  const msg = new TransactionMessage({
+    payerKey: payer.publicKey,
+    recentBlockhash: blockhash,
+    instructions: [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
+      ...ixs,
+    ],
+  }).compileToV0Message();
+  const tx = new VersionedTransaction(msg);
+  if (payer.secretKey) tx.sign([payer]);
+  return { tx, lastValidBlockHeight };
+}
+
+async function sendAndConfirm(conn, tx, lastValidBlockHeight) {
+  const raw = tx.serialize();
+  const sig = await conn.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 3 });
+  const started = Date.now();
+  while (Date.now() - started < 90000) {
+    await new Promise((r) => setTimeout(r, 2500));
+    const { value } = await conn.getSignatureStatuses([sig]);
+    const s = value && value[0];
+    if (s && s.err) throw new Error(`transaktionen misslyckades (${JSON.stringify(s.err)}) tx ${sig}`);
+    if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) return sig;
+    const height = await conn.getBlockHeight('confirmed').catch(() => 0);
+    if (height && height > lastValidBlockHeight) break;
+    conn.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {});
+  }
+  throw new Error(`transaktionen bekräftades inte i tid. Kolla ${solscan(sig)}`);
+}
+
+function simSummary(v) {
+  if (!v) return { ok: false, error: 'ingen simulering' };
+  if (v.err) {
+    const logs = (v.logs || []).filter((l) => /error|insufficient|failed/i.test(l)).slice(-3);
+    return { ok: false, error: JSON.stringify(v.err), logs };
+  }
+  return { ok: true, units: v.unitsConsumed };
+}
+
+// ---------- steps ----------
+async function pendingFees(ctx) {
+  const bn = await ctx.sdk.getCreatorVaultBalanceBothPrograms(ctx.kp.publicKey);
+  return Number(bn.toString());
+}
+
+async function claimFees(ctx, { dry = false } = {}) {
+  const pending = await pendingFees(ctx);
+  if (pending < ctx.cfg.minClaim) return { pending, claimed: 0, skipped: true };
+  const ixs = await ctx.sdk.collectCoinCreatorFeeInstructions(ctx.kp.publicKey, ctx.kp.publicKey);
+  const { tx, lastValidBlockHeight } = await buildTx(ctx.conn, ctx.kp, ixs, ctx.cfg.priority);
+  if (dry) {
+    const sim = await ctx.conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+    return { pending, claimed: 0, dry: true, sim: simSummary(sim.value) };
+  }
+  const sig = await sendAndConfirm(ctx.conn, tx, lastValidBlockHeight);
+  return { pending, claimed: pending, sig };
+}
+
+async function getLeader(ctx) {
+  const q = ctx.cfg.ownCa ? `?exclude=${encodeURIComponent(ctx.cfg.ownCa)}` : '';
+  const board = await getJson(`${ctx.cfg.site}/api/board${q}`);
+  const now = Date.now();
+  const leader = (board.coins || []).find((c) => c && c.pass && c.id !== ctx.cfg.ownCa
+    && c.checks && c.checks.score && c.checks.volume && c.checks.launchpad
+    && c.created && now - c.created <= 7 * 864e5) || null;
+  return { leader, board };
+}
+
+async function buyToken(ctx, mint, lamports, { dry = false } = {}) {
+  const headers = ctx.cfg.jupKey ? { 'x-api-key': ctx.cfg.jupKey } : {};
+  const qs = new URLSearchParams({ inputMint: SOL_MINT, outputMint: mint, amount: String(lamports), taker: ctx.kp.publicKey.toBase58() });
+  const order = await getJson(`${JUP}/order?${qs}`, headers);
+  if (!order || !order.transaction) {
+    throw new Error(`Jupiter kunde inte bygga köpet (${(order && (order.errorCode || order.errorMessage || order.error)) || 'okänt fel'})`);
+  }
+  const tx = VersionedTransaction.deserialize(Buffer.from(order.transaction, 'base64'));
+  if (dry) {
+    const sim = await ctx.conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+    return { dry: true, outAmount: order.outAmount, router: order.router, sim: simSummary(sim.value) };
+  }
+  tx.sign([ctx.kp]);
+  const signedTransaction = Buffer.from(tx.serialize()).toString('base64');
+  const res = await postJson(`${JUP}/execute`, { signedTransaction, requestId: order.requestId }, headers);
+  if (!res || res.status !== 'Success') {
+    throw new Error(`köpet gick inte igenom (${res && res.code} ${(res && res.error) || ''})${res && res.signature ? ' tx ' + res.signature : ''}`);
+  }
+  return { sig: res.signature, outAmount: order.outAmount, router: order.router };
+}
+
+// ---------- one hourly run ----------
+async function runCycle(ctx, { dry = false } = {}) {
+  const { cfg, conn, kp } = ctx;
+  const st = loadState();
+  const tag = dry ? 'TEST · ' : '';
+
+  // 1. claim
+  try {
+    const c = await claimFees(ctx, { dry });
+    if (c.skipped) log(`${tag}Väntande avgifter: ${sol(c.pending)} SOL. Hämtas när det är minst ${sol(cfg.minClaim)} SOL.`);
+    else if (dry) log(`${tag}Väntande avgifter: ${sol(c.pending)} SOL. Hämtningen testad: ${c.sim.ok ? 'fungerar' : 'skulle misslyckas (' + c.sim.error + ')'}.`);
+    else {
+      const add = Math.floor(c.claimed * cfg.pct / 100);
+      st.budget += add; st.claimedTotal += c.claimed; saveState(st);
+      log(`Hämtade ${sol(c.claimed)} SOL i avgifter. ${sol(add)} SOL går till köp. ${solscan(c.sig)}`);
+    }
+  } catch (e) {
+    log(`${tag}Kunde inte hämta avgifterna: ${e.message}`);
+  }
+
+  // 2. leader
+  let leader;
+  try { ({ leader } = await getLeader(ctx)); }
+  catch (e) { log(`${tag}Kunde inte läsa topplistan (${e.message}). Försöker igen nästa timme.`); return { ok: false }; }
+  if (!leader) {
+    if (!dry) { st.skips = (st.skips || 0) + 1; saveState(st); }
+    log(`${tag}Ingen ny coin klarar regeln just nu. Avgifterna väntar till nästa timme.`);
+    return { ok: true, leader: null };
+  }
+  log(`${tag}Ledare: ${leader.symbol} · score ${Number(leader.score).toFixed(2)} · $${Math.round(leader.vol).toLocaleString('en-US')} volym senaste timmen`);
+
+  // 3. amount
+  const bal = await conn.getBalance(kp.publicKey);
+  let spend = Math.min(st.budget, bal - cfg.reserve);
+  if (cfg.maxBuy > 0) spend = Math.min(spend, cfg.maxBuy);
+  spend = Math.floor(spend);
+
+  if (dry) {
+    const amt = spend >= cfg.minBuy ? spend : cfg.minBuy;
+    try {
+      const r = await buyToken(ctx, leader.id, amt, { dry: true });
+      log(`${tag}Skulle köpa ${leader.symbol} för ${sol(amt)} SOL via Jupiter. Köpet testat: ${r.sim.ok ? 'fungerar' : 'skulle misslyckas (' + r.sim.error + ')'}.`);
+      if (!r.sim.ok && bal < amt + 5_000_000) log(`${tag}Plånboken har ${sol(bal)} SOL, det räcker inte för testköpet. Det är normalt innan avgifter kommit in.`);
+    } catch (e) { log(`${tag}Kunde inte testa köpet: ${e.message}`); }
+    log(`${tag}Budget att köpa för: ${sol(st.budget)} SOL. Saldo: ${sol(bal)} SOL. Inget skickades.`);
+    return { ok: true, leader };
+  }
+
+  if (spend < cfg.minBuy) {
+    if (bal < cfg.reserve + cfg.minBuy && st.budget >= cfg.minBuy) log(`Plånboken har bara ${sol(bal)} SOL. Den behöver minst ${sol(cfg.reserve)} SOL extra för nätverksavgifter.`);
+    else log(`Budget ${sol(st.budget)} SOL är under minsta köp (${sol(cfg.minBuy)} SOL). Sparar till nästa timme.`);
+    return { ok: true, leader };
+  }
+
+  // 4. buy
+  try {
+    const r = await buyToken(ctx, leader.id, spend);
+    const st2 = loadState();
+    st2.budget = Math.max(0, st2.budget - spend); st2.boughtTotal += spend;
+    st2.buys = [{ t: Date.now(), mint: leader.id, symbol: leader.symbol, lamports: spend, out: r.outAmount, sig: r.sig }, ...(st2.buys || [])].slice(0, 500);
+    saveState(st2);
+    log(`KÖPT: ${leader.symbol} för ${sol(spend)} SOL. ${solscan(r.sig)}`);
+    try {
+      fs.mkdirSync(LOGDIR, { recursive: true });
+      const csv = path.join(LOGDIR, 'kop.csv');
+      if (!fs.existsSync(csv)) fs.writeFileSync(csv, 'tid_utc,coin,mint,sol,tx\n');
+      fs.appendFileSync(csv, `${new Date().toISOString()},${leader.symbol},${leader.id},${sol(spend)},${r.sig}\n`);
+    } catch { /* ignore */ }
+    return { ok: true, leader, sig: r.sig };
+  } catch (e) {
+    log(`Köpet misslyckades: ${e.message}. Pengarna ligger kvar och används nästa timme.`);
+    return { ok: false, leader };
+  }
+}
+
+// ---------- schedule ----------
+function nextTopOfHour(now = Date.now()) {
+  const d = new Date(now); d.setUTCMinutes(0, 5, 0); // 5 s past the hour
+  if (d.getTime() <= now) d.setUTCHours(d.getUTCHours() + 1);
+  return d;
+}
+async function sleepUntil(t) {
+  while (Date.now() < t.getTime()) await new Promise((r) => setTimeout(r, Math.min(30000, t.getTime() - Date.now())));
+}
+
+function takeLock() {
+  try {
+    if (fs.existsSync(LOCK)) {
+      const pid = parseInt(fs.readFileSync(LOCK, 'utf8'), 10);
+      if (pid && pid !== process.pid) { try { process.kill(pid, 0); return false; } catch { /* stale */ } }
+    }
+    fs.writeFileSync(LOCK, String(process.pid));
+    const free = () => { try { fs.unlinkSync(LOCK); } catch { /* ignore */ } };
+    process.on('exit', free);
+    process.on('SIGINT', () => { free(); process.exit(0); });
+    return true;
+  } catch { return true; }
+}
+
+async function runForever(ctx) {
+  if (!takeLock()) { log('Motorn kör redan i ett annat fönster. Stäng det först om du vill starta om.'); return; }
+  log(`Motorn startad. Plånbok ${ctx.kp.publicKey.toBase58()}`);
+  log(`Köper för ${ctx.cfg.pct}% av avgifterna, varje hel timme. Låt fönstret vara öppet och datorn vaken.`);
+  for (;;) {
+    const next = nextTopOfHour();
+    log(`Nästa körning ${utc(next)} (${sv(next)} svensk tid).`);
+    await sleepUntil(next);
+    try { await runCycle(ctx); } catch (e) { log(`Oväntat fel: ${e.message}. Motorn fortsätter nästa timme.`); }
+  }
+}
+
+async function status(ctx) {
+  const st = loadState();
+  const out = { wallet: ctx.kp.publicKey.toBase58() };
+  try { out.balance = await ctx.conn.getBalance(ctx.kp.publicKey); } catch (e) { out.balanceError = e.message; }
+  try { out.pending = await pendingFees(ctx); } catch (e) { out.pendingError = e.message; }
+  try { out.leader = (await getLeader(ctx)).leader; } catch (e) { out.leaderError = e.message; }
+  return { ...out, state: st, next: nextTopOfHour() };
+}
+
+// Read-only end-to-end check against mainnet for any creator wallet (no key needed).
+async function selftest({ creator, rpc, site, amountSol = 0.01, mint } = {}) {
+  const ctx = makeContext({ publicKey: creator });
+  if (rpc) ctx.conn = new Connection(rpc, 'confirmed'), ctx.sdk = new OnlinePumpSdk(ctx.conn);
+  if (site) ctx.cfg.site = site.replace(/\/+$/, '');
+  ctx.cfg.minClaim = 1;
+  const out = { creator };
+  try { out.balanceSol = sol(await ctx.conn.getBalance(ctx.kp.publicKey)); } catch (e) { out.balanceError = e.message; }
+  try {
+    const c = await claimFees(ctx, { dry: true });
+    out.pendingSol = sol(c.pending); out.claimSim = c.sim || 'nothing pending';
+  } catch (e) { out.claimError = e.message; }
+  try {
+    const { leader, board } = await getLeader(ctx);
+    out.scanned = board.scanned; out.leader = leader && { symbol: leader.symbol, id: leader.id, score: leader.score };
+    const target = mint || (leader && leader.id);
+    if (target) {
+      const b = await buyToken(ctx, target, Math.round(amountSol * LAMPORTS), { dry: true });
+      out.buySim = b.sim; out.buyRouter = b.router; out.buyOut = b.outAmount; out.buyMint = target;
+    }
+  } catch (e) { out.buyError = e.message; }
+  return out;
+}
+
+module.exports = {
+  DEFAULTS, readEnv, writeEnv, parseKey, loadConfig, makeContext, loadState, saveState,
+  pendingFees, claimFees, getLeader, buyToken, runCycle, runForever, status, selftest,
+  nextTopOfHour, sol, utc, sv, log, setQuiet,
+};

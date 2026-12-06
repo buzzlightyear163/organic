@@ -8,6 +8,7 @@ const SOURCES = [
 ];
 const EXCLUDE = new Set(['stable', 'stocks', 'xstocks', 'rwa', 'equities', 'prestocks', 'lst']);
 const RULE = { maxAgeDays: 7, minScore: 55, minVol1h: 20000 };
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 async function get(url) {
   try {
@@ -18,7 +19,9 @@ async function get(url) {
   } catch { return []; }
 }
 
-export default async function handler() {
+export default async function handler(req) {
+  // ?exclude=<mint> keeps $ORGANIC itself out of the race (the site and the engine both pass it).
+  const ex = new Set(((req && new URL(req.url).searchParams.get('exclude')) || '').split(',').filter((m) => MINT.test(m)));
   const lists = await Promise.all(SOURCES.map(get));
   const seen = new Map();
   for (const list of lists) for (const t of list) if (t && t.id) seen.set(t.id, t);
@@ -26,6 +29,7 @@ export default async function handler() {
   const cutoff = now - RULE.maxAgeDays * 864e5;
   const coins = [];
   for (const t of seen.values()) {
+    if (ex.has(t.id)) continue;
     const created = Date.parse(t.createdAt || (t.firstPool && t.firstPool.createdAt) || '');
     if (!created || created < cutoff) continue;
     const tags = t.tags || [];

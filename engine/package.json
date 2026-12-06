@@ -1,0 +1,11 @@
+{
+  "name": "organic-motor",
+  "private": true,
+  "type": "commonjs",
+  "description": "ORGANIC buy engine: claims pump.fun creator fees every hour and buys the leader through Jupiter.",
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.3.1",
+    "@solana/web3.js": "^1.98.2",
+    "bs58": "^6.0.0"
+  }
+}
