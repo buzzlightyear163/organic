@@ -9,6 +9,7 @@ const age=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}m`:m<2880?`${Math.flo
 const ageS=ms=>{const h=ms/36e5;return h<1?Math.max(1,Math.round(ms/6e4))+"m":h<48?Math.floor(h)+"h":Math.floor(h/24)+"d"};
 const short=w=>w?w.slice(0,4)+"…"+w.slice(-4):"";
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WAIT='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3"/><path d="M6 3.9V6l1.4 1"/></svg>';
 const OK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.3l2.3 2.3 4.9-5.2"/></svg>',NO='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.3 3.3l5.4 5.4M8.7 3.3l-5.4 5.4"/></svg>';
 const rolls=new WeakMap();
 function roll(el,to,dec=2,suf=""){if(!el)return;const from=rolls.get(el)??0;rolls.set(el,to);if(reduce||from===to){el.textContent=to.toFixed(dec)+suf;return}
@@ -83,7 +84,7 @@ function renderTable(cs){
   tr.innerHTML=`<td class="rk">${pad(i+1)}</td><td><span class="cc"><span class="av sm"></span><span><a class="t" target="_blank" rel="noopener"></a> <small class="lp"></small></span></span></td>
    <td class="sb"><div class="track"><i style="width:${Math.max(1,c.share)}%"></i></div><span><b class="ms">Score ${c.score.toFixed(2)} · </b>${c.share.toFixed(1)} % organic · ${usdK(c.org)}</span></td>
    <td class="num vol">${usdK(c.vol)}</td><td class="num age">${age(Date.now()-c.created)}</td><td class="num scr">${c.score.toFixed(2)}</td>
-   <td class="vd"><span class="chip ${i===li?"top":c.pass?"ok":""}">${i===li?"Buys next":c.pass?"Passes":"Fails: "+fails}</span></td>`;
+   <td class="vd"><span class="chip ${i===li?"top":c.pass?"ok":""}">${i===li?"Buys next":c.pass?"Passes":c.pending?"Not scored yet":"Fails: "+fails}</span></td>`;
   const a=$(".t",tr);a.href=url;a.textContent=c.symbol;avatar($(".av",tr),c);$(".lp",tr).textContent=c.launchpad||"";
   tr.addEventListener("click",e=>{if(!e.target.closest("a"))window.open(url,"_blank","noopener")});tb.appendChild(tr)});
  if(!cs.length)tb.innerHTML=`<tr><td colspan="7" style="color:var(--ink3)">No new coins on Jupiter’s lists right now.</td></tr>`;
@@ -126,23 +127,26 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
 
 // Check any coin against the rule
 {const f=$("[data-chk]"),out=$("[data-chr]");
- const row=(ok,name,val,lim)=>`<div class="chx ${ok?"ok":"no"}"><span class="i">${ok?OK:NO}</span><span class="n">${name}</span><span class="v">${val}</span><span class="l">${lim}</span></div>`;
+ const row=(ok,name,val,lim)=>`<div class="chx ${ok===null?"wait":ok?"ok":"no"}"><span class="i">${ok===null?WAIT:ok?OK:NO}</span><span class="n">${name}</span><span class="v">${val}</span><span class="l">${lim}</span></div>`;
  async function run(ca,hero){out.hidden=false;out.innerHTML=`<div class="chm">Checking on Jupiter…</div>`;const say=m=>{out.innerHTML=`<div class="chm">${m}</div>`;if(hero)hero.innerHTML=`<div class="hm">${m}</div>`};if(hero){hero.hidden=false;hero.innerHTML=`<div class="hm">Checking on Jupiter…</div>`}
   try{const r=await fetch(`/api/check?mint=${encodeURIComponent(ca)}`);const j=await r.json();
    if(j.error){say(esc(j.error));return}
    if(!j.found){say("Jupiter doesn’t know this coin yet.");return}
-   const c=j.coin,k=j.checks,fails=[!k.fresh&&"age",!k.score&&"score",!k.volume&&"volume",!k.launchpad&&"launch"].filter(Boolean);
+   const c=j.coin,k=j.checks,pend=!!j.pending,fails=[!k.fresh&&"age",!pend&&!k.score&&"score",!k.volume&&"volume",!k.launchpad&&"launch"].filter(Boolean);
+   const verdict=j.pass?"Passes the rule":pend&&!fails.length?"Not scored yet":(pend?"Not scored yet · ":"")+(fails.length?"Fails: "+fails.join(", "):"");
    let note="";
    if(j.pass&&board){const passing=board.coins.filter(x=>x.pass&&x.id!==CFG.ca);const rank=passing.filter(x=>x.id!==c.id&&x.score>c.score).length+1;
     note=rank===1?`Highest score that passes right now. $ORGANIC buys it at the top of the hour unless something beats it.`:`Passes, and ranks #${rank} right now. Only #1 gets bought.`}
    else if(j.pass)note="Passes every check.";
+   else if(pend&&!fails.length)note=`Too new to judge. Jupiter hasn’t given it an organic score yet${c.traders?` (${c.traders.toLocaleString("en-US")} traders so far)`:""}. Check again in a little while: $ORGANIC only buys once it scores 55 or more.`;
+   else if(pend)note=`Not scored by Jupiter yet, and it doesn’t pass: ${fails.join(", ")}.`;
    else note=`Doesn’t pass: ${fails.join(", ")}. $ORGANIC won’t buy it.`;
-   out.innerHTML=`<div class="chc"><span class="av" data-chav></span><div class="cn"><b>${esc(c.symbol)}</b><small>${esc(c.name||"")}${c.launchpad?" · "+esc(c.launchpad):""}${c.mcap?" · MC "+usdK(c.mcap):""}</small></div><span class="chip ${j.pass?"top":""}">${j.pass?"Passes the rule":"Fails: "+fails.join(", ")}</span></div>
-    <div class="chl">${row(k.fresh,"New",c.ageMs!=null?age(c.ageMs)+" old":"unknown age","≤ 7 days")}${row(k.score,"Real buyers","score "+c.score.toFixed(2),"≥ 55")}${row(k.volume,"Actually traded",usd2(c.vol)+" / 1 h","≥ $20K")}${row(k.launchpad,"A real launch",c.excluded.length?esc(c.excluded[0])+" token":c.launchpad?esc(c.launchpad):"no launchpad","launchpad")}</div>
+   out.innerHTML=`<div class="chc"><span class="av" data-chav></span><div class="cn"><b>${esc(c.symbol)}</b><small>${esc(c.name||"")}${c.launchpad?" · "+esc(c.launchpad):""}${c.mcap?" · MC "+usdK(c.mcap):""}</small></div><span class="chip ${j.pass?"top":""}">${verdict}</span></div>
+    <div class="chl">${row(k.fresh,"New",c.ageMs!=null?age(c.ageMs)+" old":"unknown age","≤ 7 days")}${pend?row(null,"Real buyers","not scored yet","≥ 55"):row(k.score,"Real buyers","score "+c.score.toFixed(2),"≥ 55")}${row(k.volume,"Actually traded",usd2(c.vol)+" / 1 h","≥ $20K")}${row(k.launchpad,"A real launch",c.excluded.length?esc(c.excluded[0])+" token":c.launchpad?esc(c.launchpad):"no launchpad","launchpad")}</div>
     <p class="chn">${note} <a href="https://jup.ag/tokens/${esc(c.id)}" target="_blank" rel="noopener">Open on Jupiter ↗</a></p>`;
    avatar($("[data-chav]",out),c);
-   if(hero){const mini=(ok,t)=>`<span class="${ok?"ok":"no"}">${ok?OK:NO}${t}</span>`;
-    hero.innerHTML=`<div class="hr1"><span class="av sm" data-hav></span><b>${esc(c.symbol)}</b><span class="chip ${j.pass?"top":""}">${j.pass?"Real buyers · passes":"Fails: "+fails.join(", ")}</span></div><div class="hr2">${mini(k.fresh,c.ageMs!=null?age(c.ageMs)+" old":"age ?")}${mini(k.score,"score "+c.score.toFixed(0))}${mini(k.volume,usdK(c.vol)+" / 1h")}${mini(k.launchpad,c.launchpad||"no launchpad")}</div><div class="hr3">${note.replace(/<[^>]+>/g,"")}<a href="#check">Full check ↓</a></div>`;
+   if(hero){const mini=(ok,t)=>`<span class="${ok===null?"wait":ok?"ok":"no"}">${ok===null?WAIT:ok?OK:NO}${t}</span>`;
+    hero.innerHTML=`<div class="hr1"><span class="av sm" data-hav></span><b>${esc(c.symbol)}</b><span class="chip ${j.pass?"top":""}">${j.pass?"Real buyers · passes":verdict}</span></div><div class="hr2">${mini(k.fresh,c.ageMs!=null?age(c.ageMs)+" old":"age ?")}${pend?mini(null,"not scored yet"):mini(k.score,"score "+c.score.toFixed(0))}${mini(k.volume,usdK(c.vol)+" / 1h")}${mini(k.launchpad,c.launchpad||"no launchpad")}</div><div class="hr3">${note.replace(/<[^>]+>/g,"")}<a href="#check">Full check ↓</a></div>`;
     avatar($("[data-hav]",hero),c)}}
   catch(e){say("Couldn’t reach Jupiter. Try again in a moment.")}}
  const hf=$("[data-hck]"),hr=$("[data-hres]");

@@ -322,3 +322,5 @@ h1.hh em{font-variant-numeric:tabular-nums}
 .hlinks .hbuy{color:var(--mint)}
 .hsrc{display:block;margin-top:14px;font:11.5px var(--mono);color:var(--faint);max-width:44em}
 @media (max-width:560px){.logo-tile{width:64px;height:64px;border-radius:18px;margin-bottom:18px}.logo-tile svg{width:36px;height:36px}h1.hh{font-size:clamp(36px,10vw,44px)}.hck{margin-top:22px}.hck .btn{padding:0 16px}}
+.chx.wait .i{background:rgba(237,243,239,.06)}.chx.wait .i svg{stroke:var(--ink2)}.chx.wait .v{color:var(--ink2)}
+.hres .hr2 .wait{color:var(--ink2)}.hres .hr2 .wait svg{stroke:var(--ink2)}

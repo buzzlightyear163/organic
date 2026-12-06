@@ -26,6 +26,8 @@ export default async function handler(req) {
   const tags = t.tags || [];
   const excluded = tags.filter((x) => EXCLUDE.has(x));
   const score = t.organicScore || 0;
+  // Jupiter gives brand-new coins a score of 0 until it has enough trading to judge them.
+  const pending = score === 0 && ageMs !== null && ageMs < 24 * 36e5;
   const checks = {
     fresh: ageMs !== null && ageMs <= RULE.maxAgeDays * 864e5,
     score: score >= RULE.minScore,
@@ -38,8 +40,9 @@ export default async function handler(req) {
     coin: {
       id: t.id, symbol: t.symbol, name: t.name, icon: t.icon || null, launchpad: t.launchpad || null, excluded,
       created, ageMs, score, scoreLabel: t.organicScoreLabel || null, vol, org, share: vol ? (org / vol) * 100 : 0,
-      organicBuyers: s.numOrganicBuyers || 0, traders: s.numTraders || 0, mcap: t.mcap || 0, holders: t.holderCount || 0,
+      organicBuyers: s.numOrganicBuyers || 0, traders: s.numTraders || 0, mcap: t.mcap || 0, holders: t.holderCount || 0, pending,
     },
+    pending,
     checks,
     pass: checks.fresh && checks.score && checks.volume && checks.launchpad,
   });

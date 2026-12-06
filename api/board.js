@@ -45,6 +45,7 @@ export default async function handler(req) {
       buys: s.numBuys || 0, sells: s.numSells || 0, traders: s.numTraders || 0,
       organicBuyers: s.numOrganicBuyers || 0, holders: t.holderCount || 0, mcap: t.mcap || 0,
       change1h: s.priceChange || 0, checks, pass: checks.score && checks.volume && checks.launchpad,
+      pending: score === 0 && now - created < 24 * 36e5,
     });
   }
   coins.sort((a, b) => (b.pass - a.pass) || (b.score - a.score));
