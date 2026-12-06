@@ -156,7 +156,7 @@ export function buyCard(b, d, opt) {
       h('div', { fontSize: symSize(sym, true), fontWeight: 600, letterSpacing: '-0.05em', lineHeight: 1, color: C.mint }, '$' + sym)),
     name ? h('div', { fontSize: 26, color: C.ink2, marginTop: 18 }, name) : null,
     h('div', { fontSize: 24, color: C.ink, marginTop: 30, lineHeight: 1.35, maxWidth: 560 },
-      'The new coin real people were buying, ranked by Jupiter’s organic score.'));
+      'The new coin real people were buying, sent straight to $ORGANIC holders.'));
 
   const row = (k, v, mono) => h('div', { justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, paddingBottom: 12, borderTop: `1px solid ${C.line}` },
     h('div', { fontSize: 19, color: C.ink3 }, k),

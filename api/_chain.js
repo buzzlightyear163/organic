@@ -59,6 +59,23 @@ export function parse(tx, w, sig) {
   for (const q of pre) {
     if (q.owner === w && q.mint === SOL && !post.some((x) => x.accountIndex === q.accountIndex)) wsol -= BigInt(q.uiTokenAmount.amount);
   }
+  // A share: the engine's tokens of one coin go out to many holders.
+  let out = null;
+  for (const q of pre) {
+    if (q.owner !== w || q.mint === SOL) continue;
+    const p = post.find((x) => x.accountIndex === q.accountIndex);
+    const d = BigInt(q.uiTokenAmount.amount) - BigInt(p ? p.uiTokenAmount.amount : 0);
+    if (d > 0n && (!out || d > out.raw)) out = { mint: q.mint, raw: d, dec: q.uiTokenAmount.decimals };
+  }
+  if (out && !got) {
+    const to = new Set();
+    for (const p of post) {
+      if (p.owner === w || p.mint !== out.mint) continue;
+      const q = pre.find((x) => x.accountIndex === p.accountIndex);
+      if (BigInt(p.uiTokenAmount.amount) > BigInt(q ? q.uiTokenAmount.amount : 0)) to.add(p.owner);
+    }
+    if (to.size) return { kind: 'share', sig, t, mint: out.mint, tokens: Number(out.raw) / 10 ** out.dec, holders: to.size };
+  }
   const spent = -(dl + Number(wsol));
   if (got && spent > 1e6) return { kind: 'buy', sig, t, mint: got.mint, tokens: Number(got.raw) / 10 ** got.dec, sol: spent / 1e9 };
   if (!got && dl > 0 && keys.some((k) => k === PUMP || k === PUMP_AMM)) {

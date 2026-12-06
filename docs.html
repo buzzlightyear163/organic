@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Docs — ORGANIC</title>
-<meta name="description" content="$ORGANIC's creator fees buy the new coin with the most real buyers, ranked by Jupiter's organic score. Check any coin free.">
+<meta name="description" content="$ORGANIC's creator fees buy the new coin with the most real buyers and send it to $ORGANIC holders. Check any coin free.">
 <meta name="theme-color" content="#050909">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ORGANIC docs: the rule, the buy engine and how to check it">
-<meta property="og:description" content="$ORGANIC's creator fees buy the new coin with the most real buyers, ranked by Jupiter's organic score. Check any coin free.">
+<meta property="og:description" content="$ORGANIC's creator fees buy the new coin with the most real buyers and send it to $ORGANIC holders. Check any coin free.">
 <meta property="og:image" content="https://organic-rust-five.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,18 +32,18 @@
 </header>
 
 <div class="wrap dgrid">
- <aside class="dside" aria-label="Docs sections"><div class="dsl">Docs</div><nav data-dnav><a href="#overview" class="on"><i>01</i>Overview</a><a href="#rule"><i>02</i>The rule</a><a href="#score"><i>03</i>Organic score</a><a href="#engine"><i>04</i>Buy engine</a><a href="#proof"><i>05</i>Transparency</a><a href="#checker"><i>06</i>Share cards</a><a href="#limits"><i>07</i>Limits</a><a href="#faq"><i>08</i>FAQ</a><a href="#contract"><i>09</i>Contract</a></nav>
+ <aside class="dside" aria-label="Docs sections"><div class="dsl">Docs</div><nav data-dnav><a href="#overview" class="on"><i>01</i>Overview</a><a href="#rule"><i>02</i>The rule</a><a href="#score"><i>03</i>Organic score</a><a href="#engine"><i>04</i>Buy engine</a><a href="#holders"><i>05</i>What holders get</a><a href="#proof"><i>06</i>Transparency</a><a href="#checker"><i>07</i>Share cards</a><a href="#limits"><i>08</i>Limits</a><a href="#faq"><i>09</i>FAQ</a><a href="#contract"><i>10</i>Contract</a></nav>
   <a class="dback" href="/">Back to the live scan <svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11L11 5M6 5h5v5"/></svg></a></aside>
  <main class="dmain">
   <section id="overview" class="dhero">
    <div class="dpill"><svg class="leaf" viewBox="8 14 84 72" aria-hidden="true"><defs><linearGradient id="lfda" x1="12" y1="27" x2="50" y2="83" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4b7a58"/><stop offset="1" stop-color="#2a4633"/></linearGradient><linearGradient id="lfdb" x1="88" y1="19" x2="50" y2="83" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c2f7c3"/><stop offset=".55" stop-color="#9ae8a0"/><stop offset="1" stop-color="#6cc77e"/></linearGradient></defs><path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="url(#lfda)"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="url(#lfdb)"/></svg><span>ORGANIC docs</span><i class="vs"></i><span class="m">v1</span></div>
    <h1>How ORGANIC <em>works.</em></h1>
-   <p class="dlede">ORGANIC watches every new coin on Jupiter and ranks them by how many real people are buying. $ORGANIC’s creator fees buy the top one on-chain, at the top of the hour, in buys of at least <span data-minbuy>1</span> SOL. Everything it does can be checked.</p>
+   <p class="dlede">ORGANIC watches every new coin on Jupiter and ranks them by how many real people are buying. $ORGANIC’s creator fees buy the top one on-chain at the top of the hour, and every token bought is sent straight to $ORGANIC holders. Everything it does can be checked.</p>
    <div class="dfacts">
     <div><small>Source</small><b>Jupiter organic score</b><span>0 to 100, how much of a coin’s trading is real people, not bots.</span></div>
     <div><small>Rule</small><b>Four checks</b><span>Under 7 days old, score 55+, $20K volume in 1&nbsp;h, from a launchpad.</span></div>
-    <div><small>Round</small><b>Top of the hour</b><span>The highest score that passes gets bought, once 1 SOL or more is saved.</span></div>
-    <div><small>Proof</small><b>On-chain</b><span>Every claim and buy is a Solana transaction you can open.</span></div>
+    <div><small>Holders</small><b>Paid every round</b><span>The coins bought go to the top 100 holders with 1M+ $ORGANIC, split by holdings. No claiming.</span></div>
+    <div><small>Proof</small><b>On-chain</b><span>Every claim, buy and payout is a Solana transaction you can open.</span></div>
    </div>
    <div class="hca dca" data-hca hidden><span class="k">CA</span><code data-cav></code><button type="button" data-copy aria-label="Copy contract address"><svg class="ci" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.6c0-.9-.7-1.6-1.6-1.6H3.6C2.7 2 2 2.7 2 3.6v5.3c0 .9.7 1.6 1.6 1.6h1.9"/></svg><span>Copy</span></button></div>
   </section>
@@ -69,39 +69,54 @@
    <ol class="steps">
     <li><b>Claim the fees.</b><span>It collects $ORGANIC’s pump.fun creator fees, including fees still sitting on the bonding curve or the pool.</span></li>
     <li><b>Add them to the budget.</b><span>Claimed fees are saved until there is at least <span data-minbuy>1</span> SOL to spend. A small reserve of 0.02 SOL stays in the wallet to pay network fees.</span></li>
-    <li><b>Read the leader.</b><span>At the top of the hour it asks for the current leader, using the same rule and data as the site.</span></li>
-    <li><b>Buy it.</b><span>The whole budget is swapped into the leader through Jupiter, in one transaction. One coin per round, at most one buy an hour.</span></li>
-    <li><b>Log it.</b><span>The claim and the buy land on Solana and show up in the buy log with a link to each transaction.</span></li>
+    <li><b>Read the leader and the holders.</b><span>At the top of the hour it asks for the current leader, using the same rule and data as the site, and works out which $ORGANIC holders are paid this round.</span></li>
+    <li><b>Buy it.</b><span>The budget is swapped into the leader through Jupiter, in one transaction. One coin per round, at most one buy an hour.</span></li>
+    <li><b>Send it to holders.</b><span>Every token the buy brought in is split between this round’s holders by their balance and sent to their wallets, five holders per transaction.</span></li>
+    <li><b>Log it.</b><span>The claim, the buy and every payout land on Solana and show up in the buy log with a link to each transaction.</span></li>
    </ol>
-   <p>The engine has no sell function. Coins it buys stay in the engine wallet, where anyone can see them.</p>
+   <p>The engine has no sell function. It only claims, buys and sends. Nothing it buys is kept or sold.</p>
   </section>
-  <section id="proof" class="dsec"><div class="dh"><i>05</i><h2>Transparency</h2></div>
+  <section id="holders" class="dsec"><div class="dh"><i>05</i><h2>What holders get</h2></div>
+   <p>Every coin $ORGANIC buys goes to $ORGANIC holders. The fees from trading $ORGANIC buy the coin real people are buying, and the tokens land in holders’ wallets the same hour. No claiming, no staking, no sign-up.</p>
+   <div class="dtab" role="table">
+    <div class="tr th" role="row"><span role="columnheader">Rule</span><span role="columnheader">Setting</span><span role="columnheader">Why</span></div>
+    <div class="tr" role="row"><b role="cell"><i class="ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></i>Who</b><span role="cell" class="mono">Top 100 with 1M+</span><span role="cell">Holders with at least 1,000,000 $ORGANIC (0.1% of the supply), the biggest 100 of them.</span></div>
+    <div class="tr" role="row"><b role="cell"><i class="ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></i>Which balance</b><span role="cell" class="mono">Lowest of the hour</span><span role="cell">Balances are read every 15 minutes and the lowest one counts, so buying right before the round gets nothing.</span></div>
+    <div class="tr" role="row"><b role="cell"><i class="ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></i>How much</b><span role="cell" class="mono">Split by holdings</span><span role="cell">Hold twice as much, get twice as much of the coin bought that round.</span></div>
+    <div class="tr" role="row"><b role="cell"><i class="ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></i>Left out</b><span role="cell" class="mono">Curve, pool, engine</span><span role="cell">The bonding curve, the pool and other program accounts aren’t people. The engine wallet doesn’t pay itself.</span></div>
+   </div>
+   <div class="note"><b>The cost of sending</b><p>Solana charges about 0.002 SOL the first time a wallet receives a new token. The engine pays that from the fees before it buys, so it only ever spends what is left on the coin. That SOL goes into the holder’s own token account, not to anyone else.</p></div>
+   <p>If a payout fails, those holders’ tokens are kept aside and sent again in the next round.</p>
+  </section>
+  <section id="proof" class="dsec"><div class="dh"><i>06</i><h2>Transparency</h2></div>
    <ul class="dlist">
     <li><b>The buy log reads the chain.</b> It isn’t a list kept by ORGANIC. The site asks Solana for the engine wallet’s transactions and shows each claim and buy with its Solscan link.</li>
+    <li><b>Every payout is on-chain.</b> Each holder payout is a normal token transfer from the engine wallet. Open any of them on Solscan to see who got what.</li>
     <li><b>The engine wallet is public.</b> <span class="wallet">Engine wallet: <a data-engine hidden target="_blank" rel="noopener"></a><span data-engine-none>published at launch</span></span></li>
     <li><b>The data is live.</b> The table, the checker and the leader all come from Jupiter’s Tokens API, refreshed every 20 seconds. Nothing is typed in by hand.</li>
    </ul>
   </section>
-  <section id="checker" class="dsec"><div class="dh"><i>06</i><h2>Share cards</h2></div>
+  <section id="checker" class="dsec"><div class="dh"><i>07</i><h2>Share cards</h2></div>
    <p>Every check and every buy can be shared to X as a card.</p>
    <div class="dcards">
     <div><small>Coin check</small><code>/c/&lt;contract address&gt;</code><p>A card with the coin’s organic score, whether it passes the rule, its real buyers, holders and age. Drawn live from Jupiter when it’s shared, and opening it runs the same check on the site.</p></div>
     <div><small>Buy</small><code>/b/&lt;transaction&gt;</code><p>A card for one $ORGANIC buy. It is only drawn if the chain shows the engine wallet made that buy. Any other transaction gets the plain site image, so a fake buy card can’t be made.</p></div>
    </div>
   </section>
-  <section id="limits" class="dsec"><div class="dh"><i>07</i><h2>Limits</h2></div>
+  <section id="limits" class="dsec"><div class="dh"><i>08</i><h2>Limits</h2></div>
    <ul class="dlist plain">
     <li>It doesn’t predict price. A high organic score means real people are trading a coin, not that it goes up.</li>
     <li>The score can be gamed. Jupiter itself says sophisticated traders may be able to manipulate it, so treat it as a strong signal, not a guarantee.</li>
     <li>The bot dots on the live tape use a simple filter: MEV, wallets Jupiter tags as bundler or sniper, and wallets that trade the same coin three times in five minutes. It catches less than Jupiter’s score does.</li>
     <li>If Jupiter or Solana is down, the round is skipped and the fees wait.</li>
+    <li>Holders below 1M $ORGANIC, or outside the top 100, get nothing that round. A payout is worth whatever the bought coin is worth, and that can go to zero.</li>
     <li>Nothing here is financial advice.</li>
    </ul>
   </section>
-  <section id="faq" class="dsec"><div class="dh"><i>08</i><h2>FAQ</h2></div>
-   <div class="faq"><details><summary>Why did a coin I checked get 0?<i></i></summary><p>It is probably too new. Jupiter scores a coin once it has enough trading data. Until then the checker says “Not scored yet”. Check it again a little later.</p></details><details><summary>What happens if no coin passes?<i></i></summary><p>Nothing is bought. The fees stay in the budget and the engine tries again next hour.</p></details><details><summary>Why at least 1 SOL per buy?<i></i></summary><p>Fewer, bigger buys. They cost less in network fees, move the leader more and are easier to follow in the log.</p></details><details><summary>Can a dev pump their own score to get bought?<i></i></summary><p>They would have to fake real-looking buyers well enough to fool Jupiter’s classifier, keep $20K of volume an hour, and still beat every other new coin. It isn’t impossible, which is why it’s listed under limits.</p></details><details><summary>Does $ORGANIC ever buy itself?<i></i></summary><p>No. $ORGANIC is taken off the list before the ranking.</p></details><details><summary>Where do the bought coins go?<i></i></summary><p>They stay in the engine wallet. The engine can’t sell them.</p></details></div>
+  <section id="faq" class="dsec"><div class="dh"><i>09</i><h2>FAQ</h2></div>
+   <div class="faq"><details><summary>Why did a coin I checked get 0?<i></i></summary><p>It is probably too new. Jupiter scores a coin once it has enough trading data. Until then the checker says “Not scored yet”. Check it again a little later.</p></details><details><summary>What happens if no coin passes?<i></i></summary><p>Nothing is bought. The fees stay in the budget and the engine tries again next hour.</p></details><details><summary>Why at least 1 SOL per buy?<i></i></summary><p>Fewer, bigger buys. They cost less in network fees, move the leader more and are easier to follow in the log.</p></details><details><summary>Can a dev pump their own score to get bought?<i></i></summary><p>They would have to fake real-looking buyers well enough to fool Jupiter’s classifier, keep $20K of volume an hour, and still beat every other new coin. It isn’t impossible, which is why it’s listed under limits.</p></details><details><summary>Does $ORGANIC ever buy itself?<i></i></summary><p>No. $ORGANIC is taken off the list before the ranking.</p></details><details><summary>Where do the bought coins go?<i></i></summary><p>To $ORGANIC holders. Every token bought is split between the top 100 holders with 1M+ $ORGANIC and sent to their wallets in the same round.</p></details><details><summary>Do I need to claim anything?<i></i></summary><p>No. Hold $ORGANIC in a normal wallet and the coins show up there after each buy. There is nothing to sign up for or connect.</p></details><details><summary>Why does my lowest balance count?<i></i></summary><p>So a sniper can’t buy right before the round, take a payout and sell. The engine looks at balances four times an hour and uses the lowest one. Holding through the hour is what counts.</p></details><details><summary>Why the top 100 and 1M?<i></i></summary><p>Each new holder costs a small one-time fee on Solana to receive a token. Sending to everyone with dust would burn the fees on that instead of on the buy. 1M is 0.1% of the supply.</p></details><details><summary>Who pays for my token account?<i></i></summary><p>The engine. When a holder doesn’t have an account for the coin yet, about 0.002 SOL of the fees opens one for them. That SOL sits in the holder’s own account, and they get it back if they ever close it.</p></details></div>
   </section>
-  <section id="contract" class="dsec"><div class="dh"><i>09</i><h2>Contract</h2></div>
+  <section id="contract" class="dsec"><div class="dh"><i>10</i><h2>Contract</h2></div>
    <div class="dcontract">
     <div class="dca2" data-hca hidden><small>Contract address</small><div><code data-cafull></code><button type="button" data-copy aria-label="Copy contract address"><svg class="ci" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.6c0-.9-.7-1.6-1.6-1.6H3.6C2.7 2 2 2.7 2 3.6v5.3c0 .9.7 1.6 1.6 1.6h1.9"/></svg><span>Copy</span></button></div></div>
     <p class="pre" data-ca-none>The contract address is published here and on the site at launch. Until then, any “$ORGANIC” you see is not this one.</p>

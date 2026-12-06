@@ -9,10 +9,12 @@ const path = require('path');
 const {
   Connection, Keypair, PublicKey, VersionedTransaction, TransactionMessage, ComputeBudgetProgram,
 } = require('@solana/web3.js');
+const spl = require('@solana/spl-token');
 const bs58mod = require('bs58');
 const bs58 = bs58mod.default || bs58mod;
 const PumpSdkLib = require('@pump-fun/pump-sdk');
 const { OnlinePumpSdk, PUMP_SDK, canonicalPumpPoolPda, getPumpAmmProgram } = PumpSdkLib;
+const H = require('./holders');
 
 const DIR = __dirname;
 const ENV = path.join(DIR, '.env');
@@ -35,6 +37,9 @@ const DEFAULTS = {
   MIN_CLAIM_SOL: '0.002',
   PRIORITY_MICROLAMPORTS: '100000',
   JUP_API_KEY: '',
+  MIN_HOLD: '1000000',
+  MAX_HOLDERS: '100',
+  EXCLUDE: '',
 };
 
 // ---------- config ----------
@@ -85,6 +90,9 @@ function loadConfig() {
     minClaim: Math.round(num(e.MIN_CLAIM_SOL, 0.002) * LAMPORTS),
     priority: Math.round(num(e.PRIORITY_MICROLAMPORTS, 100000)),
     jupKey: (e.JUP_API_KEY || '').trim(),
+    minHold: Math.max(0, num(e.MIN_HOLD, 1000000)),
+    maxHolders: Math.max(1, Math.min(500, Math.round(num(e.MAX_HOLDERS, 100)))),
+    exclude: String(e.EXCLUDE || '').split(/[\s,]+/).filter(Boolean),
   };
 }
 
@@ -101,8 +109,8 @@ function makeContext({ requireKey = true, publicKey } = {}) {
 
 // ---------- state + log ----------
 function loadState() {
-  try { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0, ...JSON.parse(fs.readFileSync(STATE, 'utf8')) }; }
-  catch { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0 }; }
+  try { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0, snaps: [], pendingDist: [], shares: [], ...JSON.parse(fs.readFileSync(STATE, 'utf8')) }; }
+  catch { return { budget: 0, claimedTotal: 0, boughtTotal: 0, buys: [], skips: 0, snaps: [], pendingDist: [], shares: [] }; }
 }
 function saveState(st) { fs.writeFileSync(STATE, JSON.stringify(st, null, 2)); }
 
@@ -142,13 +150,13 @@ async function postJson(url, body, headers = {}) {
 }
 
 // ---------- chain ----------
-async function buildTx(conn, payer, ixs, microLamports) {
+async function buildTx(conn, payer, ixs, microLamports, units = 200000) {
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
   const msg = new TransactionMessage({
     payerKey: payer.publicKey,
     recentBlockhash: blockhash,
     instructions: [
-      ComputeBudgetProgram.setComputeUnitLimit({ units: 200000 }),
+      ComputeBudgetProgram.setComputeUnitLimit({ units }),
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
       ...ixs,
     ],
@@ -278,6 +286,56 @@ async function buyToken(ctx, mint, lamports, { dry = false } = {}) {
   return { sig: res.signature, outAmount: order.outAmount, router: order.router };
 }
 
+
+// ---------- holder sharing ----------
+async function takeSnapshot(ctx, st) {
+  if (!ctx.cfg.ownCa) return null;
+  const r = await H.snapshot(ctx.conn, st, ctx.cfg.ownCa);
+  return r;
+}
+function roundHolders(ctx, st) {
+  return H.eligible(st, { ownCa: ctx.cfg.ownCa, engine: ctx.kp.publicKey.toBase58(), minHold: ctx.cfg.minHold, maxHolders: ctx.cfg.maxHolders, exclude: ctx.cfg.exclude });
+}
+async function tokenBalance(conn, owner, mint) {
+  try {
+    const m = new PublicKey(mint), info = await conn.getAccountInfo(m);
+    const ata = spl.getAssociatedTokenAddressSync(m, owner, false, info.owner);
+    const b = await conn.getTokenAccountBalance(ata, 'confirmed');
+    return BigInt(b.value.amount);
+  } catch { return 0n; }
+}
+// Send shares in batches. Returns what was sent and what is left to retry next round.
+async function sendShares(ctx, job) {
+  const { conn, kp, cfg } = ctx;
+  const sent = [], left = [], sigs = [];
+  for (let i = 0; i < job.shares.length; i += H.BATCH) {
+    const part = job.shares.slice(i, i + H.BATCH).map((x) => ({ owner: x.owner, amount: BigInt(x.amount) }));
+    let ok = false;
+    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+      try {
+        const ixs = H.batchIxs({ mint: job.mint, program: job.program, decimals: job.decimals, from: kp.publicKey.toBase58(), shares: part });
+        const { tx, lastValidBlockHeight } = await buildTx(conn, kp, ixs, cfg.priority, 400000);
+        const sig = await sendAndConfirm(conn, tx, lastValidBlockHeight);
+        sigs.push(sig); sent.push(...part); ok = true;
+      } catch (e) {
+        if (attempt === 1) { log(`En del av delningen gick inte igenom (${e.message}). Försöker igen nästa runda.`); left.push(...part); }
+      }
+    }
+  }
+  return { sent, left, sigs };
+}
+async function retryPending(ctx, st) {
+  const jobs = st.pendingDist || [];
+  if (!jobs.length) return;
+  const keep = [];
+  for (const job of jobs) {
+    const r = await sendShares(ctx, job);
+    if (r.sent.length) log(`Skickade ${job.symbol} till ${r.sent.length} holders som blev över från förra rundan.`);
+    if (r.left.length) keep.push({ ...job, shares: r.left.map((x) => ({ owner: x.owner, amount: x.amount.toString() })) });
+  }
+  st.pendingDist = keep; saveState(st);
+}
+
 // ---------- one hourly run ----------
 async function runCycle(ctx, { dry = false } = {}) {
   const { cfg, conn, kp } = ctx;
@@ -298,6 +356,14 @@ async function runCycle(ctx, { dry = false } = {}) {
     log(`${tag}Kunde inte hämta avgifterna: ${e.message}`);
   }
 
+  // holders: one more snapshot, then finish anything left over from last round
+  if (!cfg.ownCa) log(`${tag}Ingen $ORGANIC-CA är inställd, så motorn vet inte vilka holders som ska få coinen. Lägg in CA:n i menyn (val 1).`);
+  else {
+    try { const r = await takeSnapshot(ctx, st); saveState(st); log(`${tag}Holders just nu: ${r.holders}.`); }
+    catch (e) { log(`${tag}Kunde inte läsa holders (${e.message}).`); }
+  }
+  if (!dry) { try { await retryPending(ctx, st); } catch (e) { log(`Kunde inte skicka restposter: ${e.message}`); } }
+
   // 2. leader
   let leader;
   try { ({ leader } = await getLeader(ctx)); }
@@ -309,15 +375,27 @@ async function runCycle(ctx, { dry = false } = {}) {
   }
   log(`${tag}Ledare: ${leader.symbol} · score ${Number(leader.score).toFixed(2)} · $${Math.round(leader.vol).toLocaleString('en-US')} volym senaste timmen`);
 
-  // 3. amount
+  // 3. who shares this round, and what sending to them costs
+  const round = cfg.ownCa ? roundHolders(ctx, st) : { list: [], snaps: 0 };
+  if (!round.list.length) {
+    const why = !cfg.ownCa ? 'ingen CA inställd' : round.snaps < 2 ? 'motorn behöver minst två saldokontroller (de tas var 15:e minut)' : `ingen holder har haft minst ${cfg.minHold.toLocaleString('sv-SE')} $ORGANIC hela timmen`;
+    log(`${tag}Ingen att dela med än (${why}). Avgifterna väntar, inget köps den här rundan.`);
+    if (!dry) return { ok: true, leader, waiting: true };
+  }
+  let cost = { lamports: 0, missing: 0 };
+  try { cost = await H.sendCost(conn, leader.id, round.list.map((x) => x.owner), cfg.priority); }
+  catch (e) { log(`${tag}Kunde inte räkna kostnaden för att dela (${e.message}).`); if (!dry) return { ok: false, leader }; }
+  if (round.list.length) log(`${tag}Delas med ${round.list.length} holders (${round.snaps} saldokontroller den här timmen). ${cost.missing} av dem behöver ett nytt konto för coinen, kostnad cirka ${sol(cost.lamports)} SOL.`);
+
+  // 4. amount
   const bal = await conn.getBalance(kp.publicKey);
-  let spend = Math.min(st.budget, bal - cfg.reserve);
+  let spend = Math.min(st.budget - cost.lamports, bal - cfg.reserve - cost.lamports);
   if (cfg.maxBuy > 0) spend = Math.min(spend, cfg.maxBuy);
   spend = Math.floor(spend);
 
   if (dry) {
     const amt = spend >= cfg.minBuy ? spend : 10_000_000; // test with 0.01 SOL until the budget is big enough
-    if (spend < cfg.minBuy) log(`${tag}Budget ${sol(Math.max(0, st.budget))} SOL är under minsta köp (${sol(cfg.minBuy)} SOL), så motorn skulle spara till nästa timme. Testar köpet med 0,01 SOL.`);
+    if (spend < cfg.minBuy) log(`${tag}Budget ${sol(Math.max(0, st.budget))} SOL räcker inte till minsta köp (${sol(cfg.minBuy)} SOL) plus delningen, så motorn skulle spara till nästa timme. Testar köpet med 0,01 SOL.`);
     try {
       const r = await buyToken(ctx, leader.id, amt, { dry: true });
       log(`${tag}Skulle köpa ${leader.symbol} för ${sol(amt)} SOL via Jupiter. Köpet testat: ${r.sim.ok ? 'fungerar' : 'skulle misslyckas (' + r.sim.error + ')'}.`);
@@ -328,19 +406,36 @@ async function runCycle(ctx, { dry = false } = {}) {
   }
 
   if (spend < cfg.minBuy) {
-    if (bal < cfg.reserve + cfg.minBuy && st.budget >= cfg.minBuy) log(`Plånboken har bara ${sol(bal)} SOL. Den behöver minst ${sol(cfg.reserve)} SOL extra för nätverksavgifter.`);
-    else log(`Budget ${sol(st.budget)} SOL är under minsta köp (${sol(cfg.minBuy)} SOL). Sparar till nästa timme.`);
+    if (bal < cfg.reserve + cfg.minBuy + cost.lamports && st.budget >= cfg.minBuy + cost.lamports) log(`Plånboken har bara ${sol(bal)} SOL. Den behöver minst ${sol(cfg.reserve)} SOL extra för nätverksavgifter.`);
+    else log(`Budget ${sol(st.budget)} SOL räcker inte till minsta köp (${sol(cfg.minBuy)} SOL) plus delningen (${sol(cost.lamports)} SOL). Sparar till nästa timme.`);
     return { ok: true, leader };
   }
 
-  // 4. buy
+  // 5. buy
   try {
+    const before = await tokenBalance(conn, kp.publicKey, leader.id);
     const r = await buyToken(ctx, leader.id, spend);
     const st2 = loadState();
     st2.budget = Math.max(0, st2.budget - spend); st2.boughtTotal += spend;
     st2.buys = [{ t: Date.now(), mint: leader.id, symbol: leader.symbol, lamports: spend, out: r.outAmount, sig: r.sig }, ...(st2.buys || [])].slice(0, 500);
     saveState(st2);
     log(`KÖPT: ${leader.symbol} för ${sol(spend)} SOL. ${solscan(r.sig)}`);
+
+    // 6. share it with the holders
+    await new Promise((res) => setTimeout(res, 4000));
+    let got = (await tokenBalance(conn, kp.publicKey, leader.id)) - before;
+    if (got <= 0n) got = BigInt(r.outAmount || '0');
+    const shares = H.split(got, round.list);
+    const job = { t: Date.now(), mint: leader.id, symbol: leader.symbol, program: cost.program, decimals: cost.decimals, shares: shares.map((x) => ({ owner: x.owner, amount: x.amount.toString() })) };
+    const balBefore = await conn.getBalance(kp.publicKey);
+    const d = await sendShares(ctx, job);
+    const spent = Math.max(0, balBefore - (await conn.getBalance(kp.publicKey)));
+    const st3 = loadState();
+    st3.budget = Math.max(0, st3.budget - spent);
+    if (d.left.length) st3.pendingDist = [...(st3.pendingDist || []), { ...job, shares: d.left.map((x) => ({ owner: x.owner, amount: x.amount.toString() })) }];
+    st3.shares = [{ t: Date.now(), mint: leader.id, symbol: leader.symbol, holders: d.sent.length, sigs: d.sigs }, ...(st3.shares || [])].slice(0, 500);
+    saveState(st3);
+    log(`DELAT: ${leader.symbol} skickad till ${d.sent.length} holders (${sol(spent)} SOL i konton och avgifter).${d.left.length ? ` ${d.left.length} försöks igen nästa runda.` : ''}`);
     try {
       fs.mkdirSync(LOGDIR, { recursive: true });
       const csv = path.join(LOGDIR, 'kop.csv');
@@ -378,15 +473,26 @@ function takeLock() {
   } catch { return true; }
 }
 
+function nextQuarter(now = Date.now()) {
+  const d = new Date(now); d.setUTCSeconds(5, 0); d.setUTCMinutes(Math.floor(d.getUTCMinutes() / 15) * 15);
+  while (d.getTime() <= now) d.setUTCMinutes(d.getUTCMinutes() + 15);
+  return d;
+}
 async function runForever(ctx) {
   if (!takeLock()) { log('Motorn kör redan i ett annat fönster. Stäng det först om du vill starta om.'); return; }
   log(`Motorn startad. Plånbok ${ctx.kp.publicKey.toBase58()}`);
-  log(`Köper för ${ctx.cfg.pct}% av avgifterna, varje hel timme. Låt fönstret vara öppet och datorn vaken.`);
+  log(`Köper för ${ctx.cfg.pct}% av avgifterna varje hel timme och delar köpet med holders som haft minst ${ctx.cfg.minHold.toLocaleString('sv-SE')} $ORGANIC hela timmen (topp ${ctx.cfg.maxHolders}). Låt fönstret vara öppet och datorn vaken.`);
+  try { const st = loadState(); const r = await takeSnapshot(ctx, st); if (r) { saveState(st); log(`Första saldokontrollen klar: ${r.holders} holders.`); } } catch (e) { log(`Kunde inte läsa holders: ${e.message}`); }
+  log(`Nästa köp ${utc(nextTopOfHour())} (${sv(nextTopOfHour())} svensk tid).`);
   for (;;) {
-    const next = nextTopOfHour();
-    log(`Nästa körning ${utc(next)} (${sv(next)} svensk tid).`);
+    const next = nextQuarter();
     await sleepUntil(next);
-    try { await runCycle(ctx); } catch (e) { log(`Oväntat fel: ${e.message}. Motorn fortsätter nästa timme.`); }
+    if (next.getUTCMinutes() === 0) {
+      try { await runCycle(ctx); } catch (e) { log(`Oväntat fel: ${e.message}. Motorn fortsätter nästa timme.`); }
+      log(`Nästa köp ${utc(nextTopOfHour())} (${sv(nextTopOfHour())} svensk tid).`);
+    } else {
+      try { const st = loadState(); const r = await takeSnapshot(ctx, st); if (r) saveState(st); } catch (e) { log(`Kunde inte läsa holders: ${e.message}`); }
+    }
   }
 }
 
@@ -396,6 +502,7 @@ async function status(ctx) {
   try { out.balance = await ctx.conn.getBalance(ctx.kp.publicKey); } catch (e) { out.balanceError = e.message; }
   try { out.pending = await pendingFees(ctx); } catch (e) { out.pendingError = e.message; }
   try { out.leader = (await getLeader(ctx)).leader; } catch (e) { out.leaderError = e.message; }
+  try { if (ctx.cfg.ownCa) { const r = roundHolders(ctx, st); out.holders = r.list.length; out.snaps = r.snaps; } } catch { /* ignore */ }
   return { ...out, state: st, next: nextTopOfHour() };
 }
 
@@ -438,5 +545,5 @@ async function selftest({ creator, coin, rpc, site, amountSol = 0.01, mint } = {
 module.exports = {
   DEFAULTS, readEnv, writeEnv, parseKey, loadConfig, makeContext, loadState, saveState,
   pendingFees, feeState, claimFees, getLeader, buyToken, runCycle, runForever, status, selftest,
-  nextTopOfHour, sol, utc, sv, log, setQuiet,
+  nextTopOfHour, sol, utc, sv, log, setQuiet, takeSnapshot, roundHolders, H,
 };
