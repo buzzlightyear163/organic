@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vercel/og": "0.8.6"
+    "@vercel/og": "0.8.6",
+    "@solana/web3.js": "^1.98.2",
+    "@solana/spl-token": "0.4.15"
   }
 }
