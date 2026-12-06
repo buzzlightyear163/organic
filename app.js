@@ -179,7 +179,7 @@ if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent
    for(let i=0;i<NX;i++){const u=(i+(k%2)*.5)/(NX-1),lift=.75*Math.max(0,.3-u)/.3+.38*Math.max(0,u-.78)/.22;
     const Y=hgt(u,Z,t)+lift*depth,sx=W/2+(u-.5)*W*1.05*spread,sy=y0+f*(CY-Y)/Z;
     if(sy<-2||sy>H+2||sx<-2||sx>W+2)continue;const hi=Math.min(1,Math.max(0,(Y/AMP+.45)/1.5));
-    const a=(.08+1.05*hi*hi*hi)*light(u)*(1-.55*(sy/H)**2)*(.6+.4*depth);if(a<.016)continue;
+    const a=(.07+.95*hi*hi*hi)*light(u)*(1-.6*(sy/H)**2)*(.3+.7*depth);if(a<.016)continue;
     x.fillStyle=`rgba(${Math.round(70+100*hi)},${Math.round(160+80*hi)},${Math.round(95+75*hi)},${Math.min(1,a).toFixed(3)})`;x.fillRect(sx,sy,s,s)}}}
  const loop=n=>{if(vis&&n-last>32){last=n;draw(n/1e3)}requestAnimationFrame(loop)};
  size();addEventListener("resize",()=>{size();draw(performance.now()/1e3)});
