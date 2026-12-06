@@ -9,9 +9,11 @@ Varje hel timme (UTC) gör motorn tre saker:
   2. Läser vilken ny coin som leder just nu, med samma regel som sajten visar
      (skapad senaste 7 dagarna, organic score 55+, minst $20K volym senaste
      timmen, från en launchpad).
-  3. Köper den coinen via Jupiter för avgifterna. Köpet syns direkt i
-     köploggen på sajten.
-Klarar ingen coin regeln väntar avgifterna till nästa timme.
+  3. Köper den coinen via Jupiter för avgifterna, när det finns minst
+     1 SOL att köpa för (går att ändra). Köpet syns direkt i köploggen
+     på sajten.
+Är det mindre än så, eller klarar ingen coin regeln, sparas avgifterna
+till nästa timme.
 
 Så startar du
 -------------
@@ -38,7 +40,8 @@ Inställningar (i .env, ändras sällan)
 --------------------------------------
 BUY_PERCENT=100     hur stor del av avgifterna som köper (100 = allt)
 RESERVE_SOL=0.02    SOL som alltid ligger kvar för nätverksavgifter
-MIN_BUY_SOL=0.01    minsta köp. Mindre än så sparas till nästa timme
+MIN_BUY_SOL=1       minsta köp. Mindre än så sparas till nästa timme.
+                    Ändrar du den: säg till Claude så att sajten visar samma siffra
 MAX_BUY_SOL=0       tak per köp (0 = inget tak)
 OWN_CA=             CA för $ORGANIC. Behövs för att hämta avgifter som
                     ligger kvar på kurvan och i poolen

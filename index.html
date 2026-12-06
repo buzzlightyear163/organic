@@ -36,7 +36,7 @@
   <div class="logo-tile"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="og3" x1="22" y1="4" x2="78" y2="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c8f6d9"/><stop offset=".5" stop-color="#8fe3b0"/><stop offset="1" stop-color="#4dbd84"/></linearGradient></defs><path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="url(#og3)" opacity=".5"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="url(#og3)"/></svg></div>
   <span class="eyebrow"><i class="ld"></i>Live · <b data-f="scan2">—</b>coins scanned on Jupiter this hour</span>
   <h1 class="hh"><em data-f="hpct">Most</em> of new‑coin volume is bots.</h1>
-  <p class="lede">ORGANIC finds the coins real people are buying. Check any coin for free, and every hour $ORGANIC’s fees buy the top one, on-chain.</p>
+  <p class="lede">ORGANIC finds the coins real people are buying. Check any coin for free. $ORGANIC’s fees buy the top one on-chain, in buys of at least <span data-minbuy>1</span> SOL.</p>
   <form class="hck" data-hck autocomplete="off"><input name="ca" placeholder="Paste any coin’s CA" spellcheck="false" aria-label="Contract address"><button class="btn pri" type="submit">Check</button></form>
   <div class="hres" data-hres hidden></div>
   <div class="hlinks"><a href="https://pump.fun" class="hbuy">Buy $ORGANIC ↗</a><a href="#rule">How the rule works ↘</a></div>
@@ -54,7 +54,7 @@
      <div class="coin"><span class="av" data-l="av"></span><div class="cn"><b><span data-l="sym">—</span><span class="tagok" data-l="tag">Buys next</span></b><span data-l="meta">Reading Jupiter…</span></div></div>
      <div class="checks" data-l="checks"><span class="ck">—</span><span class="ck">—</span><span class="ck">—</span><span class="ck">—</span></div>
      <div class="ring"><svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="52" fill="none" stroke="rgba(237,243,239,.08)" stroke-width="7"/><circle data-l="arc" cx="59" cy="59" r="52" fill="none" stroke="#8fe3b0" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.1s cubic-bezier(.16,1,.3,1)"/></svg><div class="c"><b data-l="score">—</b><span>/ 100</span></div></div>
-     <div class="when"><span>$ORGANIC buys at <b data-nexth>--:00</b> UTC</span><span>in <b data-cd>--:--</b></span></div>
+     <div class="when"><span>Next round at <b data-nexth>--:00</b> UTC</span><span>in <b data-cd>--:--</b></span></div>
     </div>
     <div class="lanes">
      <div class="lh"><span><b>Live trades</b><span class="hs"> · last 2 min</span></span><span class="key"><span><i style="background:#8fe3b0"></i>Real buy</span><span><i style="background:rgba(237,243,239,.8)"></i>Real sell</span><span><i style="background:rgba(237,243,239,.2)"></i>Bot signal</span></span></div>
@@ -64,14 +64,14 @@
     <div class="feed" data-feed></div>
    </div>
    <div data-view="board" hidden><div class="lb" data-lb></div></div>
-   <div data-view="buys" hidden><div data-hbuys><div class="empty">The first buy happens at the first top of the hour after launch. Every buy will be listed here with its transaction.</div></div></div>
+   <div data-view="buys" hidden><div data-hbuys><div class="empty">The first buy happens at the first top of the hour with at least <span data-minbuy>1</span> SOL of fees built up. Every buy will be listed here with its transaction.</div></div></div>
   </div>
  </div>
 
  <div class="facts">
   <div><b data-f="scanned2">—</b><small>coins scanned on Jupiter this hour</small></div>
   <div><b class="m" data-f="passing">—</b><small>coins pass the rule right now</small></div>
-  <div><b data-cd>--:--</b><small>until the next buy</small></div>
+  <div><b data-cd>--:--</b><small>until the next round</small></div>
  </div>
 </main>
 
@@ -95,7 +95,7 @@
  </div>
  <div class="rule">
   <div class="rl">
-   <p>The coin with the highest organic score that survives all four checks gets bought at the top of the hour. If nothing survives, the fees wait.</p>
+   <p>Every hour, the coin with the highest organic score that survives all four checks is next in line. It gets bought at the top of the hour once at least <span data-minbuy>1</span> SOL of fees has built up. If nothing survives, the fees wait.</p>
    <div class="big"><b data-big="pass">—</b><span>/ <span data-big="scanned">—</span></span></div>
    <small class="bigl">tokens survive the rule right now</small>
   </div>
@@ -119,12 +119,12 @@
  <div class="sh">
   <div class="idx"><span class="n">03</span><span>Buy log</span><i></i><span>on-chain, every hour</span></div>
   <h2>Every buy,<br><em>on the record.</em></h2>
-  <p>Each hourly buy lands here with the coin, the amount and a link to the transaction on Solscan.</p>
+  <p>Every buy lands here with the coin, the amount and a link to the transaction on Solscan. Buys happen at the top of the hour, once at least <span data-minbuy>1</span> SOL of fees has built up.</p>
  </div>
  <div class="card log">
   <div class="hd"><span>Time (UTC)</span><span>Coin</span><span>Amount</span><span>Transaction</span></div>
   <div data-buys></div>
-  <div class="lnote">No buys yet. The first one lands at the first top of the hour after $ORGANIC launches.</div>
+  <div class="lnote">No buys yet. The first one lands at the first top of the hour after launch with at least <span data-minbuy>1</span> SOL of fees built up.</div>
  </div>
 </section>
 
@@ -136,7 +136,7 @@
  <div class="how">
   <div><span class="n">01</span><h3>Fees are claimed</h3><p>$ORGANIC’s pump.fun creator fees are claimed by the buy engine once an hour.</p></div>
   <div><span class="n">02</span><h3>Every new coin is ranked</h3><p>The engine pulls Jupiter’s lists, drops anything older than 7 days, under $20K volume, or not from a launchpad, and ranks the rest by organic score.</p></div>
-  <div><span class="n">03</span><h3>The leader gets bought</h3><p>At the top of the hour the fees are swapped through Jupiter into the leader. The transaction lands in the buy log.</p></div>
+  <div><span class="n">03</span><h3>The leader gets bought</h3><p>At the top of the hour, once at least <span data-minbuy>1</span> SOL of fees has built up, it’s swapped through Jupiter into the leader. The transaction lands in the buy log.</p></div>
  </div>
  <div class="honest">
   <h3>What this doesn’t do</h3>
@@ -144,7 +144,7 @@
    <li>It doesn’t predict price. A high organic score means real people are trading, not that the coin goes up.</li>
    <li>The organic score is Jupiter’s. ORGANIC doesn’t change it or second-guess it.</li>
    <li>The bot signal on the live tape is a simple filter: MEV, wallets Jupiter tags as bundler or sniper, and wallets that trade the same coin three times in five minutes. It catches less than Jupiter’s score does.</li>
-   <li>One buy per hour, one coin per buy.</li>
+   <li>At most one buy per hour, one coin per buy, never under <span data-minbuy>1</span> SOL. Small amounts wait until they add up.</li>
   </ul>
  </div>
 </section>
@@ -152,14 +152,14 @@
 <section class="wrap">
  <div class="band">
   <svg class="motif" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="rgba(237,243,239,.05)"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="rgba(143,227,176,.15)"/></svg>
-  <div><h2>Back the coins<br><em>people actually buy.</em></h2><p>Every trade of $ORGANIC pays creator fees, and every hour those fees buy the newest coin with real buyers.</p></div>
-  <div class="r"><a class="btn pri" href="https://pump.fun">Buy $ORGANIC on pump.fun</a><p class="nx">Next buy: <b class="m" data-n="sym">—</b> in <b data-cd>--:--</b></p><div class="ca" data-ca hidden><code data-cav></code><button type="button" data-copy>Copy CA</button></div></div>
+  <div><h2>Back the coins<br><em>people actually buy.</em></h2><p>Every trade of $ORGANIC pays creator fees, and those fees buy the new coin with the most real buyers, <span data-minbuy>1</span> SOL or more at a time.</p></div>
+  <div class="r"><a class="btn pri" href="https://pump.fun">Buy $ORGANIC on pump.fun</a><p class="nx">Next round: <b class="m" data-n="sym">—</b> in <b data-cd>--:--</b></p><div class="ca" data-ca hidden><code data-cav></code><button type="button" data-copy>Copy CA</button></div></div>
  </div>
 </section>
 
 <footer class="wrap"><div class="ft2"><a class="brand" href="#"><span class="mark"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="og4" x1="22" y1="4" x2="78" y2="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c8f6d9"/><stop offset=".5" stop-color="#8fe3b0"/><stop offset="1" stop-color="#4dbd84"/></linearGradient></defs><path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="url(#og4)" opacity=".5"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="url(#og4)"/></svg></span>ORGANIC</a><nav><a href="#table">Live table</a><a href="#rule">The rule</a><a href="#check">Check a coin</a><a href="#buys">Buy log</a><a href="#how">How it works</a></nav><span>Data from Jupiter. Not financial advice.</span></div></footer>
 </div>
-<script>window.ORGANIC={ca:"",x:"",engine:""};</script>
+<script src="/config.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

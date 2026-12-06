@@ -30,7 +30,7 @@ const DEFAULTS = {
   OWN_CA: '',
   BUY_PERCENT: '100',
   RESERVE_SOL: '0.02',
-  MIN_BUY_SOL: '0.01',
+  MIN_BUY_SOL: '1',
   MAX_BUY_SOL: '0',
   MIN_CLAIM_SOL: '0.002',
   PRIORITY_MICROLAMPORTS: '100000',
@@ -80,7 +80,7 @@ function loadConfig() {
     ownCa: (e.OWN_CA || '').trim(),
     pct: Math.max(0, Math.min(100, num(e.BUY_PERCENT, 100))),
     reserve: Math.round(num(e.RESERVE_SOL, 0.02) * LAMPORTS),
-    minBuy: Math.round(num(e.MIN_BUY_SOL, 0.01) * LAMPORTS),
+    minBuy: Math.round(num(e.MIN_BUY_SOL, 1) * LAMPORTS),
     maxBuy: Math.round(num(e.MAX_BUY_SOL, 0) * LAMPORTS),
     minClaim: Math.round(num(e.MIN_CLAIM_SOL, 0.002) * LAMPORTS),
     priority: Math.round(num(e.PRIORITY_MICROLAMPORTS, 100000)),
@@ -316,7 +316,8 @@ async function runCycle(ctx, { dry = false } = {}) {
   spend = Math.floor(spend);
 
   if (dry) {
-    const amt = spend >= cfg.minBuy ? spend : cfg.minBuy;
+    const amt = spend >= cfg.minBuy ? spend : 10_000_000; // test with 0.01 SOL until the budget is big enough
+    if (spend < cfg.minBuy) log(`${tag}Budget ${sol(Math.max(0, st.budget))} SOL är under minsta köp (${sol(cfg.minBuy)} SOL), så motorn skulle spara till nästa timme. Testar köpet med 0,01 SOL.`);
     try {
       const r = await buyToken(ctx, leader.id, amt, { dry: true });
       log(`${tag}Skulle köpa ${leader.symbol} för ${sol(amt)} SOL via Jupiter. Köpet testat: ${r.sim.ok ? 'fungerar' : 'skulle misslyckas (' + r.sim.error + ')'}.`);

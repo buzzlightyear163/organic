@@ -52,10 +52,15 @@ async function setup() {
   console.log('  Har du en egen RPC-länk (till exempel från Helius)? Den gör motorn stabilare.');
   const rpc = await ask(`  RPC-länk (Enter = ${cur.RPC_URL === M.DEFAULTS.RPC_URL ? 'gratis publik' : 'behåll nuvarande'}): `);
   const ca = await ask(`  CA för $ORGANIC (Enter = ${cur.OWN_CA ? 'behåll ' + cur.OWN_CA.slice(0, 6) + '…' : 'inte lanserad än'}): `);
+  console.log('');
+  console.log('  Minsta köp: avgifterna sparas tills det finns minst så här mycket, så att varje köp märks.');
+  const mb = await ask(`  Minsta köp i SOL (Enter = ${cur.MIN_BUY_SOL || '1'}): `);
+  const mbOk = mb && Number.isFinite(parseFloat(mb.replace(',', '.'))) ? mb.replace(',', '.') : (cur.MIN_BUY_SOL || '1');
   M.writeEnv({
     PRIVATE_KEY: key,
     RPC_URL: rpc || cur.RPC_URL,
     OWN_CA: ca || cur.OWN_CA,
+    MIN_BUY_SOL: mbOk,
   });
   console.log('');
   console.log('  Sparat. Skicka plånboksadressen ovan till Claude, så kopplas köploggen på sajten till den.');

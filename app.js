@@ -2,6 +2,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,"0");
 const CFG=window.ORGANIC||{};
+document.querySelectorAll("[data-minbuy]").forEach(e=>e.textContent=CFG.minBuy||1);
 const esc=v=>String(v??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 const usd2=n=>n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+n.toFixed(2);
 const usdK=n=>n>=1e6?"$"+(n/1e6).toFixed(2)+"M":n>=1e3?"$"+(n/1e3).toFixed(1)+"K":"$"+Math.round(n);
@@ -136,7 +137,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
    const verdict=j.pass?"Passes the rule":pend&&!fails.length?"Not scored yet":(pend?"Not scored yet · ":"")+(fails.length?"Fails: "+fails.join(", "):"");
    let note="";
    if(j.pass&&board){const passing=board.coins.filter(x=>x.pass&&x.id!==CFG.ca);const rank=passing.filter(x=>x.id!==c.id&&x.score>c.score).length+1;
-    note=rank===1?`Highest score that passes right now. $ORGANIC buys it at the top of the hour unless something beats it.`:`Passes, and ranks #${rank} right now. Only #1 gets bought.`}
+    note=rank===1?`Highest score that passes right now. It’s next in line for $ORGANIC’s next buy unless something beats it.`:`Passes, and ranks #${rank} right now. Only #1 gets bought.`}
    else if(j.pass)note="Passes every check.";
    else if(pend&&!fails.length)note=`Too new to judge. Jupiter hasn’t given it an organic score yet${c.traders?` (${c.traders.toLocaleString("en-US")} traders so far)`:""}. Check again in a little while: $ORGANIC only buys once it scores 55 or more.`;
    else if(pend)note=`Not scored by Jupiter yet, and it doesn’t pass: ${fails.join(", ")}.`;
