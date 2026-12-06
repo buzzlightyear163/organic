@@ -1,0 +1,113 @@
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,"0");
+const usd2=n=>n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+n.toFixed(2);
+const usdK=n=>n>=1e6?"$"+(n/1e6).toFixed(2)+"M":n>=1e3?"$"+(n/1e3).toFixed(1)+"K":"$"+Math.round(n);
+const age=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}m`:m<2880?`${Math.floor(m/60)}h ${pad(m%60)}m`:`${Math.floor(m/1440)}d ${Math.floor(m%1440/60)}h`};
+const ageS=ms=>{const h=ms/36e5;return h<1?Math.max(1,Math.round(ms/6e4))+"m":h<48?Math.floor(h)+"h":Math.floor(h/24)+"d"};
+const short=w=>w?w.slice(0,4)+"…"+w.slice(-4):"";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const OK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.3l2.3 2.3 4.9-5.2"/></svg>',NO='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.3 3.3l5.4 5.4M8.7 3.3l-5.4 5.4"/></svg>';
+const rolls=new WeakMap();
+function roll(el,to,dec=2,suf=""){if(!el)return;const from=rolls.get(el)??0;rolls.set(el,to);if(reduce||from===to){el.textContent=to.toFixed(dec)+suf;return}
+ const t0=performance.now(),f=t=>{const p=Math.max(0,Math.min(1,(t-t0)/900)),e=1-Math.pow(1-p,3);el.textContent=(from+(to-from)*e).toFixed(dec)+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function avatar(el,c){el.textContent="";if(c.icon){const i=new Image();i.alt="";i.referrerPolicy="no-referrer";i.onerror=()=>{el.textContent=(c.symbol||"?").slice(0,3)};i.src=c.icon;el.appendChild(i)}else el.textContent=(c.symbol||"?").slice(0,3)}
+const coinUrl=id=>"https://jup.ag/tokens/"+id;
+
+$$(".tabs button").forEach(b=>b.addEventListener("click",()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab)}));
+const nav=$("[data-nav]"),onScroll=()=>nav.classList.toggle("on",scrollY>8);addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+const WIN=120e3,LAG=6e3,ROWS=5,KEEP=9*60e3,BOT=new Set(["bundler","sniper","insider","bot"]);
+let board=null,lanes=[],buf=new Map(),first=true,feedSeen=new Set();
+function classify(list){const by=new Map();for(const t of list){if(!by.has(t.w))by.set(t.w,[]);by.get(t.w).push(t)}
+ for(const a of by.values()){a.sort((x,y)=>x.t-y.t);let lo=0,hi=0;for(let i=0;i<a.length;i++){while(a[i].t-a[lo].t>3e5)lo++;while(hi<a.length&&a[hi].t-a[i].t<=3e5)hi++;
+  const t=a[i];const tag=t.mev?"MEV":t.tags.find(x=>BOT.has(x));t.bot=!!tag||(hi-lo)>=3;t.why=tag||((hi-lo)>=3?"repeat wallet":"")}}}
+
+async function loadBoard(){try{const r=await fetch("/api/board",{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
+function render(){
+ const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
+ const tv=cs.reduce((a,c)=>a+c.vol,0),to=cs.reduce((a,c)=>a+c.org,0);
+ if(tv)roll($('[data-f="agg"]'),(tv-to)/tv*100,1," %");
+ $('[data-f="passing"]').textContent=pass.length;
+ $$('[data-n="sym"]').forEach(e=>e.textContent=pass[0]?pass[0].symbol:"nothing passes yet");
+ if(L){$("[data-lead]").classList.remove("wait");
+  avatar($('[data-l="av"]'),L);$('[data-l="sym"]').textContent=L.symbol;$('[data-l="tag"]').textContent=L.pass?"Buys next":"Best so far";
+  $('[data-l="meta"]').textContent=`MC ${usdK(L.mcap||0)} · ${(L.holders||0).toLocaleString("en-US")} holders`;
+  roll($('[data-l="score"]'),L.score);$('[data-l="arc"]').style.strokeDasharray=`${L.score} 100`;
+  const ck=(k,t)=>`<span class="ck ${k?"ok":"no"}">${k?OK:NO}${t}</span>`;
+  $('[data-l="checks"]').innerHTML=ck(true,`${ageS(Date.now()-L.created)} old`)+ck(L.checks.score,`score ${L.score.toFixed(0)}`)+ck(L.checks.volume,`${usdK(L.vol)} / 1h`)+ck(L.checks.launchpad,L.launchpad||"no launchpad")}
+ const top=cs.slice(0,ROWS);if(top.map(c=>c.id).join()!==lanes.map(l=>l.c.id).join())buildLanes(top);else top.forEach((c,i)=>{lanes[i].c=c;$(".s",lanes[i].el).textContent=c.score.toFixed(2)});
+ $("[data-lb]").innerHTML="";cs.slice(0,8).forEach((c,i)=>{const d=document.createElement("div");d.className="lbr"+(c.pass?"":" no");
+  d.innerHTML=`<span class="n">${pad(i+1)}</span><span class="coin" style="gap:10px"><span class="av sm"></span><span class="t" style="font-weight:500"></span></span><span><span class="track tr"><i style="width:${Math.max(1,c.share)}%"></i></span></span><span class="sc">${c.score.toFixed(2)}</span>`;
+  avatar($(".av",d),c);$(".t",d).textContent=c.symbol+(c.pass?"":" · fails");$("[data-lb]").appendChild(d)});
+ renderTable(cs);renderSlots();
+}
+function buildLanes(top){const box=$("[data-lanes]");box.innerHTML="";lanes=top.map(c=>{const el=document.createElement("div");el.className="lane";
+ el.innerHTML=`<div class="ll"><span class="av sm"></span><span class="t"></span><span class="s"></span></div><div class="lc"><canvas></canvas></div>`;
+ avatar($(".av",el),c);$(".t",el).textContent=c.symbol;$(".s",el).textContent=c.score.toFixed(2);box.appendChild(el);const l={c,el,cv:$("canvas",el)};ro.observe(l.cv);return l});first=true;poll()}
+const ro=new ResizeObserver(es=>es.forEach(e=>{const l=lanes.find(x=>x.cv===e.target);if(!l)return;const d=Math.min(2,devicePixelRatio||1);l.W=e.contentRect.width;l.H=e.contentRect.height;l.cv.width=Math.round(l.W*d);l.cv.height=Math.round(l.H*d);l.ctx=l.cv.getContext("2d");l.ctx.setTransform(d,0,0,d,0,0)}));
+
+async function poll(){if(!lanes.length)return;const ms=lanes.map(l=>l.c.id);
+ try{const r=await fetch(`/api/txs?mints=${ms.join(",")}&limit=${first?100:50}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();first=false;
+  for(const m of ms){if(!buf.has(m))buf.set(m,new Map());const b=buf.get(m);for(const t of(j.txs[m]||[]))if(!b.has(t.id)){t.m=m;b.set(t.id,t)}
+   const cut=Date.now()-KEEP;for(const[k,t]of b)if(t.t<cut)b.delete(k);classify([...b.values()])}}catch(e){}}
+const feed=$("[data-feed]");
+function updFeed(){const now=Date.now()-LAG;const all=[];for(const l of lanes){const b=buf.get(l.c.id);if(b)for(const t of b.values())if(t.t<=now&&now-t.t<WIN)all.push([t,l.c])}
+ all.sort((a,b)=>b[0].t-a[0].t);const top=all.slice(0,3);
+ const ids=top.map(([t])=>t.id).join();if(ids===updFeed.ids)return;updFeed.ids=ids;
+ feed.innerHTML="";for(const[t,c]of top){const d=document.createElement("div");d.className="fr"+(t.bot?" bot":"");if(feedSeen.has(t.id))d.style.animation="none";feedSeen.add(t.id);
+  d.innerHTML=`<span class="side ${t.b?"buy":""}">${t.b?"Buy":"Sell"}</span><span class="fw"><span class="av sm"></span><span class="c"></span><span class="w"></span></span><span class="fu"></span><span class="ft ${t.bot?"b":""}"></span>`;
+  avatar($(".av",d),c);$(".c",d).textContent=c.symbol;$(".w",d).textContent=short(t.w);$(".fu",d).textContent=usd2(t.usd);
+  $(".ft",d).textContent=t.bot?t.why:`${Math.max(1,Math.round((Date.now()-t.t)/1e3))}s ago`;feed.appendChild(d)}
+ if(!top.length)feed.innerHTML=`<div class="fr" style="animation:none;color:var(--ink3)">Waiting for the first trades…</div>`}
+
+function frame(){const now=Date.now()-LAG;
+ for(const l of lanes){const x=l.ctx;if(!x||!l.W)continue;const W=l.W,H=l.H,cy=H/2;x.clearRect(0,0,W,H);
+  x.fillStyle="rgba(220,240,228,.05)";for(let s=3e4;s<WIN;s+=3e4)x.fillRect(Math.round(W-s/WIN*W),0,1,H);
+  const b=buf.get(l.c.id);if(!b)continue;
+  for(const t of b.values()){const a=now-t.t;if(a<0||a>WIN)continue;const px=W-a/WIN*W,r=1.4+Math.log10(1+t.usd)*1.35,dy=(t.b?-1:1)*(3+Math.log10(1+t.usd)*2.6);
+   let col;if(t.bot){const f=Math.min(1,a/1500);col=`rgba(237,243,239,${(.9-.72*f).toFixed(3)})`}else col=t.b?"#8fe3b0":"rgba(237,243,239,.82)";
+   x.beginPath();x.arc(px,cy+dy,r,0,6.2832);x.fillStyle=col;x.fill();
+   if(!t.bot&&t.b&&a<1200){x.beginPath();x.arc(px,cy+dy,r+3+a/240,0,6.2832);x.strokeStyle=`rgba(143,227,176,${(.45*(1-a/1200)).toFixed(3)})`;x.lineWidth=1;x.stroke()}}}
+ updFeed();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+const NAMES={score:"score",volume:"volume",launchpad:"launchpad"};
+function renderTable(cs){
+ const tb=$("[data-table]");tb.innerHTML="";const li=cs.findIndex(x=>x.pass);
+ cs.forEach((c,i)=>{const tr=document.createElement("tr");tr.className=i===li?"lead1":c.pass?"":"fail";const url=coinUrl(c.id);
+  const fails=Object.entries(c.checks).filter(([k,v])=>!v).map(([k])=>NAMES[k]).join(", ");
+  tr.innerHTML=`<td class="rk">${pad(i+1)}</td><td><span class="cc"><span class="av sm"></span><span><a class="t" target="_blank" rel="noopener"></a> <small class="lp"></small></span></span></td>
+   <td class="sb"><div class="track"><i style="width:${Math.max(1,c.share)}%"></i></div><span><b class="ms">Score ${c.score.toFixed(2)} · </b>${c.share.toFixed(1)} % organic · ${usdK(c.org)}</span></td>
+   <td class="num vol">${usdK(c.vol)}</td><td class="num age">${age(Date.now()-c.created)}</td><td class="num scr">${c.score.toFixed(2)}</td>
+   <td class="vd"><span class="chip ${i===li?"top":c.pass?"ok":""}">${i===li?"Buys next":c.pass?"Passes":"Fails: "+fails}</span></td>`;
+  const a=$(".t",tr);a.href=url;a.textContent=c.symbol;avatar($(".av",tr),c);$(".lp",tr).textContent=c.launchpad||"";
+  tr.addEventListener("click",e=>{if(!e.target.closest("a"))window.open(url,"_blank","noopener")});tb.appendChild(tr)});
+ if(!cs.length)tb.innerHTML=`<tr><td colspan="7" style="color:var(--ink3)">No new coins on Jupiter’s lists right now.</td></tr>`;
+ const d=new Date(board.at);$('[data-f="tabat"]').textContent=`Updated ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+ const f=board.funnel;if(f){const max=Math.max(1,f.scanned);
+  for(const k of["scanned","fresh","score","volume","pass"]){const v=f[k]??0;roll($(`[data-fv="${k}"]`),v,0);const i=$(`[data-fn="${k}"]`);if(i)i.style.width=Math.max(3,Math.sqrt(v/max)*100)+"%"}
+  roll($('[data-big="pass"]'),f.pass??0,0);$('[data-big="scanned"]').textContent=f.scanned}
+}
+
+function renderSlots(){const box=$("[data-buys]");if(!box)return;const n=new Date(),L=board?board.coins.find(c=>c.pass):null;
+ const key=n.getUTCHours()+"|"+(board?(L?L.id:"none"):"wait");if(key===renderSlots.key)return;renderSlots.key=key;
+ const sub=!board?"reading Jupiter…":L?"leads right now":"nothing passes yet";let h="";
+ for(let k=1;k<=4;k++){const hh=pad((n.getUTCHours()+k)%24)+":00";
+  h+=k===1?`<div class="slot now"><span class="t">${hh}</span><span class="c">${L?'<span class="av sm" data-sav></span>':""}<span><b data-ssym>${L?"":"—"}</b> <small>${sub}</small></span></span><span class="a">—</span><span class="x"><span class="pill">in <b data-cd>--:--</b></span></span></div>`
+   :`<div class="slot"><span class="t">${hh}</span><span class="c">Picked at ${hh}</span><span class="a">—</span><span class="x">Scheduled</span></div>`}
+ box.innerHTML=h;if(L){avatar($("[data-sav]",box),L);$("[data-ssym]",box).textContent=L.symbol}tick()}
+
+function tick(){const n=new Date();const c=$("[data-clock]");if(c)c.textContent=` · ${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}:${pad(n.getUTCSeconds())} UTC`;
+ const nx=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),n.getUTCHours()+1)),left=Math.max(0,Math.floor((nx-n)/1e3)),cd=`${pad(Math.floor(left/60))}:${pad(left%60)}`;
+ $$("[data-cd]").forEach(e=>e.textContent=cd);$$("[data-nexth]").forEach(e=>e.textContent=`${pad(nx.getUTCHours())}:00`);
+ if(n.getUTCHours()!==tick.h){tick.h=n.getUTCHours();renderSlots()}}
+renderSlots();setInterval(tick,1000);
+loadBoard();setInterval(loadBoard,2e4);setInterval(poll,2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard();poll()}});
+
+const CFG=window.ORGANIC||{};
+if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
+ $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
+ $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}
+}
