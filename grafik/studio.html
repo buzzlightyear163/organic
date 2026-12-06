@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource-variable/geist/index.css">
+<link rel="stylesheet" href="node_modules/@fontsource-variable/geist-mono/index.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#000}
+:root{--bg:#050909;--ink:#edf3ef;--ink2:rgba(237,243,239,.72);--ink3:rgba(237,243,239,.46);--mint:#a0eba3;--line:rgba(220,240,228,.1);--line2:rgba(220,240,228,.16);--sans:'Geist Variable',sans-serif;--mono:'Geist Mono Variable',monospace}
+#art{position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+.ab{position:absolute}
+canvas{position:absolute;display:block}
+.leaf{display:block}
+.pill{display:inline-flex;align-items:center;gap:12px;border:1.5px solid rgba(160,235,163,.3);border-radius:999px;background:rgba(160,235,163,.03);color:var(--ink2);white-space:nowrap}
+.pill b{color:var(--ink);font-weight:600}
+.pill .m{color:var(--mint)}
+.dot{border-radius:50%;background:var(--mint);box-shadow:0 0 0 5px rgba(160,235,163,.14),0 0 14px rgba(160,235,163,.6)}
+h1{font-weight:600;letter-spacing:-.04em;line-height:.95}
+h1 em{font-style:normal;color:var(--mint)}
+.card{border:1.5px solid rgba(220,240,228,.13);border-radius:18px;background:linear-gradient(180deg,#0d1312,#080c0c);box-shadow:0 60px 160px -60px rgba(0,0,0,.95)}
+.row{display:flex;align-items:center;gap:18px;border-top:1.5px solid rgba(220,240,228,.07)}
+.ck{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(160,235,163,.1);border:1.5px solid rgba(160,235,163,.28)}
+.ck svg{width:16px;height:16px;fill:none;stroke:var(--mint);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--mono)}
+.cn{border:0 solid rgba(220,240,228,.26)}
+.px::before,.px::after{content:"";position:absolute;background:rgba(220,240,228,.24)}
+</style></head>
+<body>
+<script>
+const Q=new URLSearchParams(location.search),ART=Q.get("art")||"banner",V=Q.get("v")||"a";
+const SIZE={pfp:[500,500],banner:[1500,500],launch:[1600,900],og:[1200,630]}[ART];
+const [W,H]=SIZE;
+const art=document.createElement("div");art.id="art";art.style.width=W+"px";art.style.height=H+"px";document.body.appendChild(art);
+const el=(html)=>{const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild};
+const add=(html,css)=>{const e=el(html);if(css)Object.assign(e.style,css);art.appendChild(e);return e};
+const LEAF=(id)=>`<svg class="leaf" viewBox="8 14 84 72"><defs><linearGradient id="${id}a" x1="12" y1="27" x2="50" y2="83" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4b7a58"/><stop offset="1" stop-color="#2a4633"/></linearGradient><linearGradient id="${id}b" x1="88" y1="19" x2="50" y2="83" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c2f7c3"/><stop offset=".55" stop-color="#9ae8a0"/><stop offset="1" stop-color="#6cc77e"/></linearGradient></defs><path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="url(#${id}a)"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="url(#${id}b)"/></svg>`;
+const CK='<span class="ck"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>';
+
+function canvas(x,y,w,h){const c=document.createElement("canvas");const d=devicePixelRatio||1;c.width=w*d;c.height=h*d;Object.assign(c.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});art.appendChild(c);const g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);return g}
+
+// The same dotted landscape as the site's hero, drawn once.
+function wave(x0,y0c,w,h,o={}){const g=canvas(x0,y0c,w,h),NZ=o.rows||70,NX=o.cols||Math.round(w/4.4),ZN=3.2,ZF=10,CY=.6,AMP=o.amp||.5,t=o.t||1.3,bright=o.bright||1;
+ const hgt=(u,Z)=>AMP*(.6*Math.sin((o.f1||11.5)*u+.8*Z+t*.22)+.4*Math.sin(5.3*u-1.2*Z+1.7+t*.16)+.15*Math.sin(23*u+1.7*Z-t*.3));
+ const L=o.lights||[[.23,.16,1],[.97,.12,.85]];const light=u=>.25+.9*L.reduce((s,[c,sg,a])=>s+a*Math.exp(-(((u-c)/sg)**2)),0);
+ const f=w*.6,y0=h*(o.y0||.73);
+ for(let k=0;k<NZ;k++){const Z=ZF-k*(ZF-ZN)/(NZ-1),s=(.8+1.1*ZN/Z)*(o.dot||1),spread=1+(ZF/Z-1)*.09,depth=(Z-ZN)/(ZF-ZN);
+  for(let i=0;i<NX;i++){const u=(i+(k%2)*.5)/(NX-1),lift=(o.liftL??.75)*Math.max(0,.3-u)/.3+(o.liftR??.38)*Math.max(0,u-.78)/.22;
+   const Y=hgt(u,Z)+lift*depth,sx=w/2+(u-.5)*w*1.05*spread,sy=y0+f*(CY-Y)/Z;
+   if(sy<-2||sy>h+2||sx<-2||sx>w+2)continue;const hi=Math.min(1,Math.max(0,(Y/AMP+.45)/1.5));
+   const a=(.07+.95*hi*hi*hi)*light(u)*(1-.6*(sy/h)**2)*(.3+.7*depth)*bright;if(a<.016)continue;
+   g.fillStyle=`rgba(${Math.round(70+100*hi)},${Math.round(160+80*hi)},${Math.round(95+75*hi)},${Math.min(1,a).toFixed(3)})`;g.fillRect(sx,sy,s,s)}}}
+
+function grain(a=.05){const g=canvas(0,0,W,H),d=devicePixelRatio||1,img=g.createImageData(W*d,H*d);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ for(let i=0;i<img.data.length;i+=4){const v=r()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=a*255*r()}g.setTransform(1,0,0,1,0,0);g.putImageData(img,0,0)}
+
+function glow(x,y,r,a){add(`<div class="ab"></div>`,{left:x-r+"px",top:y-r+"px",width:r*2+"px",height:r*2+"px",borderRadius:"50%",background:`radial-gradient(circle,rgba(160,235,163,${a}),rgba(160,235,163,0) 70%)`})}
+
+function frame(m,len,cross,top){const s=1.5;for(const [l,t,bl,bt] of (top?[[1,1,1,1],[0,1,0,1]]:[[1,1,1,1],[0,1,0,1],[1,0,1,0],[0,0,0,0]])){
+  add(`<i class="ab cn"></i>`,{width:len+"px",height:len+"px",[l?"left":"right"]:m+"px",[t?"top":"bottom"]:m+"px",[l?"borderLeftWidth":"borderRightWidth"]:s+"px",[t?"borderTopWidth":"borderBottomWidth"]:s+"px"})}
+ if(cross)for(const [x,y] of cross){const p=add(`<i class="ab px"></i>`,{left:x-9+"px",top:y-9+"px",width:"18px",height:"18px"});p.insertAdjacentHTML("beforeend",'<style>.px::before{left:8px;top:0;width:1.5px;height:18px}.px::after{top:8px;left:0;width:18px;height:1.5px}</style>')}}
+
+function livePill(x,y,size,text){return add(`<div class="ab pill"><i class="dot" style="width:${size*.5}px;height:${size*.5}px"></i>${text}</div>`,{left:x+"px",top:y+"px",height:size*2.2+"px",padding:`0 ${size*1.1}px 0 ${size*.95}px`,fontSize:size+"px"})}
+function dotSize(e,s){e.querySelector(".dot").style.cssText=`width:${s}px;height:${s}px`}
+
+function ruleCard(x,y,w,sc){const rows=[["New","Under 7 days old"],["Real buyers","Organic score 55+"],["Actually traded","$20K volume in 1 h"],["A real launch","From a launchpad"]];
+ const c=add(`<div class="ab card"></div>`,{left:x+"px",top:y+"px",width:w+"px",padding:`${26*sc}px ${30*sc}px ${20*sc}px`});
+ c.innerHTML=`<div style="display:flex;align-items:center;gap:${12*sc}px;font-weight:600;font-size:${22*sc}px;margin-bottom:${18*sc}px">${LEAF("rc")}<span>The rule</span><span class="mono" style="margin-left:auto;font-weight:400;font-size:${15*sc}px;color:var(--ink3)">checked every hour</span></div>`+
+ rows.map(([a,b])=>`<div class="row" style="padding:${15*sc}px 0"><span style="transform:scale(${sc});transform-origin:left center;display:inline-flex">${CK}</span><span style="font-weight:600;font-size:${20*sc}px;margin-left:${6*sc}px">${a}</span><span class="mono" style="margin-left:auto;font-size:${15*sc}px;color:var(--ink2)">${b}</span></div>`).join("")+
+ `<div class="row" style="padding:${16*sc}px 0 ${4*sc}px;color:var(--mint);font-size:${17*sc}px">Highest score left gets bought next<span class="mono" style="margin-left:auto;font-size:${14*sc}px">1 SOL or more</span></div>`;
+ c.querySelector(".leaf").style.cssText=`width:${24*sc}px;height:${21*sc}px`;return c}
+
+function lanes(x,y,w,h){ // a crop of the live tape: buy, sell and bot dots on time lanes
+ const c=add(`<div class="ab card"></div>`,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",borderRadius:"16px",overflow:"hidden"});
+ c.innerHTML=`<div style="display:flex;align-items:center;gap:12px;height:58px;padding:0 24px;border-bottom:1.5px solid rgba(220,240,228,.08);font-size:18px"><span style="width:20px;height:17px;display:inline-block">${LEAF("ln")}</span><b style="font-weight:600">Live trades</b><span style="color:var(--ink3)">· last 2 min</span><span style="margin-left:auto;display:flex;gap:20px;font-size:15px;color:var(--ink2)"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:7px"></i>Real buy</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(237,243,239,.75);margin-right:7px"></i>Real sell</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(237,243,239,.35);margin-right:7px"></i>Bot signal</span></span></div>`;
+ c.querySelector(".leaf").style.cssText="width:20px;height:17px";
+ const g=canvas(x+1,y+60,w-2,h-62),rows=5,rh=(h-62)/rows;let s=11;const r=()=>(s=(s*48271)%2147483647)/2147483647;
+ g.strokeStyle="rgba(220,240,228,.06)";g.lineWidth=1;for(let i=1;i<rows;i++){g.beginPath();g.moveTo(0,i*rh);g.lineTo(w,i*rh);g.stroke()}for(let i=1;i<4;i++){g.beginPath();g.moveTo(i*w/4,0);g.lineTo(i*w/4,h);g.stroke()}
+ for(let k=0;k<rows;k++)for(let i=0;i<46-k*5;i++){const t=Math.pow(r(),.7),px=t*(w-30)+12,kind=r(),cy=k*rh+rh/2,buy=kind<.38,bot=kind>.72,rad=2.2+r()*4.5*(bot?.6:1);
+  g.fillStyle=buy?"rgba(160,235,163,.95)":bot?"rgba(237,243,239,.28)":"rgba(237,243,239,.78)";g.beginPath();g.arc(px,cy+(buy?-1:1)*(3+r()*rh*.25),rad,0,7);g.fill()}
+ return c}
+
+// ---------------- the three directions ----------------
+const V3={
+ a(){ // the site's particle wave with the line top right
+  if(ART==="banner"){wave(0,150,W,350,{y0:.6,bright:1.5,dot:1.15,lights:[[.18,.16,1],[.6,.14,.7],[.97,.12,.9]]});
+   const t=add(`<h1 class="ab">Only buys<br><em>real buyers.</em></h1>`,{left:"860px",top:"92px",fontSize:"70px"});
+   add(`<div class="ab">Ranked live by Jupiter’s organic score.</div>`,{left:"864px",top:"262px",fontSize:"23px",color:"var(--ink2)"})}
+  if(ART==="launch"||ART==="og"){const k=ART==="og"?.75:1;wave(0,H*.52,W,H*.48,{y0:.6,bright:1.45,dot:1.15});
+   livePill(110*k,150*k,19*k,`<b>Live</b><span>·</span><span class="m">$ORGANIC</span>`);
+   add(`<div class="ab">${LEAF("la")}</div>`,{left:110*k+"px",top:228*k+"px",width:76*k+"px"}).querySelector(".leaf").style.cssText=`width:${76*k}px;height:${65*k}px`;
+   add(`<h1 class="ab">Only buys<br><em>real buyers.</em></h1>`,{left:106*k+"px",top:330*k+"px",fontSize:98*k+"px"});
+   add(`<p class="ab">Most new-coin volume is bots. ORGANIC buys the coin real people are buying, on-chain.</p>`,{left:110*k+"px",top:548*k+"px",width:640*k+"px",fontSize:24*k+"px",lineHeight:1.4,color:"var(--ink2)"});
+   ruleCard(900*k,170*k,590*k,k)}},
+ b(){ // a crop of the live tape, no landscape
+  if(ART==="banner"){glow(1140,250,420,.07);lanes(760,70,690,380);
+   add(`<h1 class="ab">Real buyers in.<br><em>Bots out.</em></h1>`,{left:"96px",top:"86px",fontSize:"68px"});
+   add(`<div class="ab">Jupiter’s organic score, live on every new coin.</div>`,{left:"100px",top:"250px",fontSize:"23px",color:"var(--ink2)"})}
+  if(ART==="launch"||ART==="og"){const k=ART==="og"?.75:1;glow(1200*k,450*k,600*k,.06);
+   livePill(110*k,150*k,19*k,`<b>Live</b><span>·</span><span class="m">$ORGANIC</span>`);
+   add(`<h1 class="ab">Real buyers in.<br><em>Bots out.</em></h1>`,{left:106*k+"px",top:250*k+"px",fontSize:96*k+"px"});
+   add(`<p class="ab">ORGANIC scores every new coin by its real buyers. Creator fees buy the top one, on-chain.</p>`,{left:110*k+"px",top:470*k+"px",width:600*k+"px",fontSize:24*k+"px",lineHeight:1.4,color:"var(--ink2)"});
+   add(`<div class="ab mono">Under 7 days · score 55+ · $20K / 1 h · launchpad</div>`,{left:110*k+"px",top:640*k+"px",fontSize:17*k+"px",color:"var(--mint)"});
+   lanes(860*k,170*k,640*k,520*k)}},
+ c(){ // the hero frame: corner marks, crosshairs, one centred statement
+  if(ART==="banner"){frame(34,22,[[96,96],[1404,96]],1);wave(0,260,W,240,{y0:.52,bright:1.3,dot:1.1,amp:.42,lights:[[.55,.22,1],[.95,.1,.7]]});
+   add(`<h1 class="ab" style="text-align:center">Most new-coin volume is <em>bots.</em></h1>`,{left:0,right:0,top:"150px",fontSize:"66px"});
+   add(`<div class="ab" style="text-align:center">ORGANIC only buys the coins real people are buying.</div>`,{left:0,right:0,top:"240px",fontSize:"24px",color:"var(--ink2)"})}
+  if(ART==="launch"||ART==="og"){const k=ART==="og"?.75:1;frame(40*k,26*k,[[110*k,110*k],[(1600-110)*k,110*k]]);wave(0,H*.6,W,H*.4,{y0:.55,bright:1.35,dot:1.1,lights:[[.5,.3,1],[.95,.1,.6]]});
+   const lf=add(`<div class="ab">${LEAF("lc")}</div>`,{left:(800-55)*k+"px",top:170*k+"px"});lf.querySelector(".leaf").style.cssText=`width:${110*k}px;height:${94*k}px`;
+   add(`<h1 class="ab" style="text-align:center;letter-spacing:-.03em">ORGANIC</h1>`,{left:0,right:0,top:300*k+"px",fontSize:150*k+"px"});
+   add(`<div class="ab" style="text-align:center">Only buys real buyers.</div>`,{left:0,right:0,top:470*k+"px",fontSize:34*k+"px",color:"var(--ink2)",letterSpacing:"-.01em"});
+   const p=livePill(0,560*k,20*k,`<b>Live</b><span>·</span><span class="m">$ORGANIC</span>`);p.style.left=(W-p.offsetWidth)/2+"px"}}
+};
+const PFP={a:["#050909",null],b:["#070c0b","radial-gradient(circle at 50% 46%,#0f1a16 0%,#050909 70%)"],c:["#0a1611",null]};
+if(ART==="pfp"){const [bg,im]=PFP[V];art.style.background=bg;if(im)art.style.backgroundImage=im;
+ const lf=add(`<div class="ab">${LEAF("pf")}</div>`,{left:"125px",top:"142px"});lf.querySelector(".leaf").style.cssText="width:250px;height:214px"}
+else V3[V]();
+grain(ART==="pfp"?.035:.045);
+document.fonts.ready.then(()=>document.body.dataset.ready=1);
+</script>
+</body></html>

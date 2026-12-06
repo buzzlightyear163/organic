@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource-variable/geist/index.css">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0e0f11;font-family:'Geist Variable',sans-serif;color:#e7e9ea;padding:36px 40px;width:1280px}
+.v{font-weight:700;font-size:40px;margin-bottom:22px}.card{background:#000;width:1200px}
+.bn{display:block;width:1200px;height:400px}.top{position:relative;height:110px}
+.pf{position:absolute;left:32px;top:-115px;width:225px;height:225px;border-radius:50%;border:6px solid #000;overflow:hidden;background:#000}.pf img{width:100%;height:100%;display:block}
+.fl{position:absolute;right:32px;top:24px;height:60px;padding:0 34px;border-radius:999px;background:#eff3f4;color:#0f1419;font-weight:700;font-size:28px;display:flex;align-items:center}
+.tx{padding:28px 32px 40px}.n{font-weight:800;font-size:38px}.h{color:#71767b;font-size:29px;margin-top:4px}.b{font-size:28px;line-height:1.45;margin-top:22px}</style></head>
+<body><script>
+const q=new URLSearchParams(location.search);
+document.body.innerHTML=`<div class="v">${q.get("v").toUpperCase()}</div><div class="card"><img class="bn" src="${q.get("banner")}"><div class="top"><div class="pf"><img src="${q.get("pfp")}"></div><div class="fl">Follow</div></div><div class="tx"><div class="n">ORGANIC</div><div class="h">@organicbuys</div><div class="b">Most new-coin volume is bots. We rank every new coin by its real buyers on Jupiter’s organic score, and our creator fees buy the top one on-chain, 1 SOL or more at a time.</div></div></div>`;
+</script></body></html>
