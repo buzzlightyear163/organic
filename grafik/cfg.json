@@ -1,0 +1,75 @@
+{
+  "name": "ORGANIC",
+  "ticker": "ORGANIC",
+  "handle": "organicbuys",
+  "bio": "Every hour, creator fees buy the new coin with the most real buyers, ranked live by Jupiter's organic score. Bot volume doesn't get a vote.",
+  "palette": {
+    "bg": "#070d0a",
+    "bg2": "#0f1c16",
+    "ink": "#edf3ef",
+    "ink2": "#adb3af",
+    "accent": "#8fe3b0",
+    "accent2": "#4dbd84"
+  },
+  "font": "geist",
+  "seed": 0,
+  "mark": "<g fill='currentColor'><path d='M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z' opacity='.5'/><path d='M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z'/></g>",
+  "pfp": {
+    "style": "tint",
+    "scale": 0.5,
+    "glow": 0.16
+  },
+  "banner": {
+    "bg": "ribbon",
+    "text": "headline",
+    "h1": [
+      "Only buys",
+      "real buyers."
+    ],
+    "accent": "real buyers.",
+    "x": 900,
+    "y": 78,
+    "size": 76,
+    "ry": 0.5,
+    "tilt": 0.35
+  },
+  "launch": {
+    "layout": "hero",
+    "bg": "ribbon",
+    "y": 0.92,
+    "tilt": -0.26,
+    "amp": 0.08,
+    "h1": [
+      "Only buys",
+      "real buyers."
+    ],
+    "accent": "real buyers.",
+    "sub": "Every hour, $ORGANIC's creator fees buy the new coin with the most real buyers. Bot volume doesn't get a vote.",
+    "card": {
+      "title": "The rule · checked every hour",
+      "chips": [
+        "Real buyers",
+        "Bot volume"
+      ],
+      "rows": [
+        [
+          "Created",
+          "Within 7 days"
+        ],
+        [
+          "Jupiter organic score",
+          "55 or higher"
+        ],
+        [
+          "Volume, last hour",
+          "$20K or more"
+        ],
+        [
+          "Launch",
+          "Launchpad only"
+        ]
+      ],
+      "button": "Buys the leader at the top of the hour"
+    }
+  }
+}
