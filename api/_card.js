@@ -137,7 +137,7 @@ export function checkCard(d, opt) {
     pend ? null : h('div', { fontFamily: MONO, fontSize: 20, color: C.ink3, marginBottom: 16 }, '/ 100')),
   h('div', { marginTop: 18 }, bar),
   h('div', { gap: 18, marginTop: 26 },
-    stat('Organic vol 1h', pend ? '—' : Math.round(c.share) + '%', !pend && c.share >= 50),
+    stat('Holders', compact(c.holders || 0)),
     stat(pend ? 'Traders 1h' : 'Real buyers 1h', compact(pend ? c.traders : c.organicBuyers)),
     stat('Age', c.ageMs != null ? age(c.ageMs) : '?')));
 
