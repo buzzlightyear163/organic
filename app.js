@@ -20,7 +20,10 @@ function avatar(el,c){el.textContent="";if(c.icon){const i=new Image();i.alt="";
 const coinUrl=id=>"https://jup.ag/tokens/"+id;
 
 $$(".tabs button").forEach(b=>b.addEventListener("click",()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));$$("[data-view]").forEach(v=>v.hidden=v.dataset.view!==b.dataset.tab)}));
-const nav=$("[data-nav]"),onScroll=()=>nav.classList.toggle("on",scrollY>8);addEventListener("scroll",onScroll,{passive:true});onScroll();
+const nav=$("[data-nav]"),NL=$$(".navl a"),NS=NL.map(a=>$(a.getAttribute("href")));
+// The header underline follows the section in view; the hero counts as the live table.
+const onScroll=()=>{nav.classList.toggle("on",scrollY>8);let k=0;NS.forEach((sec,i)=>{if(sec&&sec.getBoundingClientRect().top<innerHeight*.45)k=i});NL.forEach((a,i)=>a.classList.toggle("on",i===k))};
+addEventListener("scroll",onScroll,{passive:true});onScroll();
 
 const WIN=120e3,LAG=6e3,ROWS=5,KEEP=9*60e3,BOT=new Set(["bundler","sniper","insider","bot"]);
 let board=null,lanes=[],buf=new Map(),first=true,feedSeen=new Set();
@@ -32,7 +35,7 @@ async function loadBoard(){try{const r=await fetch("/api/board"+(CFG.ca?"?exclud
 function render(){
  const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
  const tv=board.agg?board.agg.vol:cs.reduce((a,c)=>a+c.vol,0),to=board.agg?board.agg.org:cs.reduce((a,c)=>a+c.org,0);
- if(tv){const p=(tv-to)/tv*100,el=$('[data-f="hpct"]');if(el){if(el.textContent==="Most")el.textContent="0.0%";roll(el,p,1,"%")}}
+ if(tv){const p=(tv-to)/tv*100,el=$('[data-f="hpct"]');if(el){if(el.textContent==="Most")el.textContent="0.0%";roll(el,p,1,"%")}$$('[data-f="bpct"]').forEach(e=>e.textContent=p.toFixed(1)+"%")}
  $$('[data-f="scan2"],[data-f="scanned2"]').forEach(e=>e.textContent=board.scanned||cs.length);
  $('[data-f="passing"]').textContent=pass.length;
  $$('[data-n="sym"]').forEach(e=>e.textContent=pass[0]?pass[0].symbol:"nothing passes yet");
@@ -72,9 +75,9 @@ function frame(){const now=Date.now()-LAG;
   x.fillStyle="rgba(220,240,228,.05)";for(let s=3e4;s<WIN;s+=3e4)x.fillRect(Math.round(W-s/WIN*W),0,1,H);
   const b=buf.get(l.c.id);if(!b)continue;
   for(const t of b.values()){const a=now-t.t;if(a<0||a>WIN)continue;const px=W-a/WIN*W,r=1.4+Math.log10(1+t.usd)*1.35,dy=(t.b?-1:1)*(3+Math.log10(1+t.usd)*2.6);
-   let col;if(t.bot){const f=Math.min(1,a/1500);col=`rgba(237,243,239,${(.9-.72*f).toFixed(3)})`}else col=t.b?"#8fe3b0":"rgba(237,243,239,.82)";
+   let col;if(t.bot){const f=Math.min(1,a/1500);col=`rgba(237,243,239,${(.9-.72*f).toFixed(3)})`}else col=t.b?"#a0eba3":"rgba(237,243,239,.82)";
    x.beginPath();x.arc(px,cy+dy,r,0,6.2832);x.fillStyle=col;x.fill();
-   if(!t.bot&&t.b&&a<1200){x.beginPath();x.arc(px,cy+dy,r+3+a/240,0,6.2832);x.strokeStyle=`rgba(143,227,176,${(.45*(1-a/1200)).toFixed(3)})`;x.lineWidth=1;x.stroke()}}}
+   if(!t.bot&&t.b&&a<1200){x.beginPath();x.arc(px,cy+dy,r+3+a/240,0,6.2832);x.strokeStyle=`rgba(160,235,163,${(.45*(1-a/1200)).toFixed(3)})`;x.lineWidth=1;x.stroke()}}}
  updFeed();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
@@ -118,7 +121,7 @@ function renderSlots(){const box=$("[data-buys]");if(!box)return;const n=new Dat
  const hb=$("[data-hbuys]");if(hb){if(done.length){hb.innerHTML=`<div class="hbl">${done.slice(0,5).map((b,i)=>`<a class="hb" href="https://solscan.io/tx/${esc(b.sig)}" target="_blank" rel="noopener"><span class="av sm" data-hbav="${i}"></span><b>${esc(b.symbol)}</b><span>${b.sol.toFixed(3)} SOL</span><small>${when(b.t)}</small></a>`).join("")}</div>`;done.slice(0,5).forEach((b,i)=>{const el=$(`[data-hbav="${i}"]`,hb);if(el)avatar(el,b)})}}
  tick()}
 
-function tick(){const n=new Date();const c=$("[data-clock]");if(c)c.textContent=` · ${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}:${pad(n.getUTCSeconds())} UTC`;
+function tick(){const n=new Date();const c=$("[data-clock]");if(c)c.textContent=`${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}:${pad(n.getUTCSeconds())} UTC`;
  const nx=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),n.getUTCHours()+1)),left=Math.max(0,Math.floor((nx-n)/1e3)),cd=`${pad(Math.floor(left/60))}:${pad(left%60)}`;
  $$("[data-cd]").forEach(e=>e.textContent=cd);$$("[data-nexth]").forEach(e=>e.textContent=`${pad(nx.getUTCHours())}:00`);
  if(n.getUTCHours()!==tick.h){tick.h=n.getUTCHours();renderSlots()}}
@@ -163,4 +166,22 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
 if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
  $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
  $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}
+
+// Particle wave along the bottom of the hero: a dotted landscape seen in perspective. Decoration only;
+// drawn once when motion is reduced, paused when off screen, about 30 frames a second otherwise.
+{const cv=$("[data-wave]");if(cv){const x=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;let W=0,H=0,NX=330,vis=true,last=0;
+ const size=()=>{const dpr=Math.min(1.5,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;NX=W<700?200:330;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);x.setTransform(dpr,0,0,dpr,0,0)};
+ const NZ=70,ZN=3.2,ZF=10,CY=.6,AMP=.5;
+ const hgt=(u,Z,t)=>AMP*(.6*Math.sin(11.5*u+.8*Z+t*.22)+.4*Math.sin(5.3*u-1.2*Z+1.7+t*.16)+.15*Math.sin(23*u+1.7*Z-t*.3));
+ const light=u=>.25+.9*(Math.exp(-(((u-.23)/.16)**2))+.85*Math.exp(-(((u-.97)/.12)**2)));
+ function draw(t){x.clearRect(0,0,W,H);const f=W*.6,y0=H*.73;
+  for(let k=0;k<NZ;k++){const Z=ZF-k*(ZF-ZN)/(NZ-1),s=.8+1.1*ZN/Z,spread=1+(ZF/Z-1)*.09,depth=(Z-ZN)/(ZF-ZN);
+   for(let i=0;i<NX;i++){const u=(i+(k%2)*.5)/(NX-1),lift=.75*Math.max(0,.3-u)/.3+.38*Math.max(0,u-.78)/.22;
+    const Y=hgt(u,Z,t)+lift*depth,sx=W/2+(u-.5)*W*1.05*spread,sy=y0+f*(CY-Y)/Z;
+    if(sy<-2||sy>H+2||sx<-2||sx>W+2)continue;const hi=Math.min(1,Math.max(0,(Y/AMP+.45)/1.5));
+    const a=(.08+1.05*hi*hi*hi)*light(u)*(1-.55*(sy/H)**2)*(.6+.4*depth);if(a<.016)continue;
+    x.fillStyle=`rgba(${Math.round(70+100*hi)},${Math.round(160+80*hi)},${Math.round(95+75*hi)},${Math.min(1,a).toFixed(3)})`;x.fillRect(sx,sy,s,s)}}}
+ const loop=n=>{if(vis&&n-last>32){last=n;draw(n/1e3)}requestAnimationFrame(loop)};
+ size();addEventListener("resize",()=>{size();draw(performance.now()/1e3)});
+ if(still)draw(0);else{new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(cv);requestAnimationFrame(loop)}}}
 }
