@@ -261,7 +261,8 @@ async function buyToken(ctx, mint, lamports, { dry = false } = {}) {
   const qs = new URLSearchParams({ inputMint: SOL_MINT, outputMint: mint, amount: String(lamports), taker: ctx.kp.publicKey.toBase58() });
   const order = await getJson(`${JUP}/order?${qs}`, headers);
   if (!order || !order.transaction) {
-    throw new Error(`Jupiter kunde inte bygga köpet (${(order && (order.errorCode || order.errorMessage || order.error)) || 'okänt fel'})`);
+    const why = order ? [order.errorCode, order.errorMessage || order.error].filter((x) => x !== undefined && x !== null && x !== '').join(' ') : '';
+    throw new Error(`Jupiter kunde inte bygga köpet (${why || 'okänt fel'}). Har plånboken tillräckligt med SOL?`);
   }
   const tx = VersionedTransaction.deserialize(Buffer.from(order.transaction, 'base64'));
   if (dry) {

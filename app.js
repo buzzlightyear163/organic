@@ -1,6 +1,8 @@
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,"0");
+const CFG=window.ORGANIC||{};
+const esc=v=>String(v??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 const usd2=n=>n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+n.toFixed(2);
 const usdK=n=>n>=1e6?"$"+(n/1e6).toFixed(2)+"M":n>=1e3?"$"+(n/1e3).toFixed(1)+"K":"$"+Math.round(n);
 const age=ms=>{const m=Math.round(ms/6e4);return m<60?`${m}m`:m<2880?`${Math.floor(m/60)}h ${pad(m%60)}m`:`${Math.floor(m/1440)}d ${Math.floor(m%1440/60)}h`};
@@ -23,7 +25,7 @@ function classify(list){const by=new Map();for(const t of list){if(!by.has(t.w))
  for(const a of by.values()){a.sort((x,y)=>x.t-y.t);let lo=0,hi=0;for(let i=0;i<a.length;i++){while(a[i].t-a[lo].t>3e5)lo++;while(hi<a.length&&a[hi].t-a[i].t<=3e5)hi++;
   const t=a[i];const tag=t.mev?"MEV":t.tags.find(x=>BOT.has(x));t.bot=!!tag||(hi-lo)>=3;t.why=tag||((hi-lo)>=3?"repeat wallet":"")}}}
 
-async function loadBoard(){try{const r=await fetch("/api/board",{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
+async function loadBoard(){try{const r=await fetch("/api/board"+(CFG.ca?"?exclude="+CFG.ca:""),{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
 function render(){
  const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
  const tv=cs.reduce((a,c)=>a+c.vol,0),to=cs.reduce((a,c)=>a+c.org,0);
@@ -90,13 +92,27 @@ function renderTable(cs){
   roll($('[data-big="pass"]'),f.pass??0,0);$('[data-big="scanned"]').textContent=f.scanned}
 }
 
-function renderSlots(){const box=$("[data-buys]");if(!box)return;const n=new Date(),L=board?board.coins.find(c=>c.pass):null;
- const key=n.getUTCHours()+"|"+(board?(L?L.id:"none"):"wait");if(key===renderSlots.key)return;renderSlots.key=key;
+let buys=null;
+async function loadBuys(){if(!CFG.engine)return;try{const r=await fetch(`/api/buys?w=${CFG.engine}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j.buys)throw 0;buys=j;renderSlots.key=null;renderSlots()}catch(e){}}
+const isToday=t=>new Date(t).toISOString().slice(0,10)===new Date().toISOString().slice(0,10);
+const hm=t=>{const d=new Date(t);return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`};
+const day=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+const when=t=>isToday(t)?hm(t):`${day(t)} · ${hm(t)}`;
+const tok=n=>n>=1e9?(n/1e9).toFixed(2)+"B":n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":n.toFixed(0);
+const doneRow=(b,i)=>`<div class="slot done"><span class="t">${hm(b.t)}${isToday(b.t)?"":`<small>${day(b.t)}</small>`}</span><span class="c"><span class="av sm" data-bav="${i}"></span><span><b>${esc(b.symbol)}</b> <small>${tok(b.tokens)} tokens</small></span></span><span class="a">${b.sol.toFixed(3)} SOL</span><span class="x"><a href="https://solscan.io/tx/${esc(b.sig)}" target="_blank" rel="noopener"><span class="xl">View tx</span><span class="xs">${b.sol.toFixed(3)} SOL</span> ↗</a></span></div>`;
+function renderSlots(){const box=$("[data-buys]");if(!box)return;const n=new Date(),L=board?board.coins.find(c=>c.pass):null,done=(buys&&buys.buys)||[];
+ const key=n.getUTCHours()+"|"+(board?(L?L.id:"none"):"wait")+"|"+done.length+":"+(done[0]?done[0].sig:"");if(key===renderSlots.key)return;renderSlots.key=key;
  const sub=!board?"reading Jupiter…":L?"leads right now":"nothing passes yet";let h="";
- for(let k=1;k<=4;k++){const hh=pad((n.getUTCHours()+k)%24)+":00";
-  h+=k===1?`<div class="slot now"><span class="t">${hh}</span><span class="c">${L?'<span class="av sm" data-sav></span>':""}<span><b data-ssym>${L?"":"—"}</b> <small>${sub}</small></span></span><span class="a">—</span><span class="x"><span class="pill">in <b data-cd>--:--</b></span></span></div>`
-   :`<div class="slot"><span class="t">${hh}</span><span class="c">Picked at ${hh}</span><span class="a">—</span><span class="x">Scheduled</span></div>`}
- box.innerHTML=h;if(L){avatar($("[data-sav]",box),L);$("[data-ssym]",box).textContent=L.symbol}tick()}
+ const nowRow=hh=>`<div class="slot now"><span class="t">${hh}</span><span class="c">${L?'<span class="av sm" data-sav></span>':""}<span><b data-ssym>${L?"":"—"}</b> <small>${sub}</small></span></span><span class="a">—</span><span class="x"><span class="pill">in <b data-cd>--:--</b></span></span></div>`;
+ if(done.length){h=nowRow(pad((n.getUTCHours()+1)%24)+":00")+done.slice(0,8).map(doneRow).join("")}
+ else for(let k=1;k<=4;k++){const hh=pad((n.getUTCHours()+k)%24)+":00";
+  h+=k===1?nowRow(hh):`<div class="slot sch"><span class="t">${hh}</span><span class="c">Picked at ${hh}</span><span class="a">—</span><span class="x">Scheduled</span></div>`}
+ box.innerHTML=h;if(L){avatar($("[data-sav]",box),L);$("[data-ssym]",box).textContent=L.symbol}
+ done.slice(0,8).forEach((b,i)=>{const el=$(`[data-bav="${i}"]`,box);if(el)avatar(el,b)});
+ const note=$(".lnote");if(note&&CFG.engine){const w=`<a href="https://solscan.io/account/${esc(CFG.engine)}" target="_blank" rel="noopener">${short(CFG.engine)} ↗</a>`;
+  note.innerHTML=done.length?`${done.length} buy${done.length>1?"s":""} · ${buys.boughtSol} SOL spent · ${buys.claimedSol} SOL in fees claimed · engine wallet ${w}`:`No buys yet. Every buy is read straight from the engine wallet ${w}.`}
+ const hb=$("[data-hbuys]");if(hb){if(done.length){hb.innerHTML=`<div class="hbl">${done.slice(0,5).map((b,i)=>`<a class="hb" href="https://solscan.io/tx/${esc(b.sig)}" target="_blank" rel="noopener"><span class="av sm" data-hbav="${i}"></span><b>${esc(b.symbol)}</b><span>${b.sol.toFixed(3)} SOL</span><small>${when(b.t)}</small></a>`).join("")}</div>`;done.slice(0,5).forEach((b,i)=>{const el=$(`[data-hbav="${i}"]`,hb);if(el)avatar(el,b)})}}
+ tick()}
 
 function tick(){const n=new Date();const c=$("[data-clock]");if(c)c.textContent=` · ${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}:${pad(n.getUTCSeconds())} UTC`;
  const nx=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),n.getUTCHours()+1)),left=Math.max(0,Math.floor((nx-n)/1e3)),cd=`${pad(Math.floor(left/60))}:${pad(left%60)}`;
@@ -104,9 +120,9 @@ function tick(){const n=new Date();const c=$("[data-clock]");if(c)c.textContent=
  if(n.getUTCHours()!==tick.h){tick.h=n.getUTCHours();renderSlots()}}
 renderSlots();setInterval(tick,1000);
 loadBoard();setInterval(loadBoard,2e4);setInterval(poll,2500);
+loadBuys();setInterval(loadBuys,6e4);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard();poll()}});
 
-const CFG=window.ORGANIC||{};
 if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
  $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
  $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}

@@ -216,11 +216,18 @@ h1 em{font-style:normal;color:var(--mint)}
 .slot .x{text-align:right;font:12.5px var(--mono);color:var(--ink3)}
 .slot.now{background:linear-gradient(90deg,rgba(143,227,176,.07),rgba(143,227,176,0) 70%);box-shadow:inset 2px 0 0 var(--mint)}
 .slot.now .t{color:var(--mint)}
-.slot:nth-child(2){opacity:.62}.slot:nth-child(3){opacity:.44}.slot:nth-child(4){opacity:.3}
+.slot.sch:nth-child(2){opacity:.62}.slot.sch:nth-child(3){opacity:.44}.slot.sch:nth-child(4){opacity:.3}
+.slot.done .c{color:var(--ink2)}.slot.done .a{color:var(--ink)}
+.slot .x a{color:var(--mint)}.slot .x .xs{display:none}
+.slot.done .t small{display:block;font:11px var(--mono);color:var(--ink3);margin-top:2px}.slot .x a:hover{text-decoration:underline}
+.lnote a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.hbl{display:grid;gap:6px;padding:4px}
+.hb{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s1);font-size:14px}
+.hb:hover{border-color:var(--line2)}.hb b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb span:not(.av){font:13px var(--mono)}.hb small{font:12px var(--mono);color:var(--ink3)}
 .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:999px;background:var(--mint);color:#06130c;font:500 12px var(--mono)}
 .pill b{font-weight:500}
 .lnote{padding:16px 22px;font-size:13.5px;color:var(--ink3)}
-@media (max-width:640px){.log .hd{display:none}.slot{grid-template-columns:52px minmax(0,1fr) auto;padding:0 16px}.slot .a{display:none}.slot .c small{display:none}.lnote{padding:14px 16px}}
+@media (max-width:640px){.slot .x .xl{display:none}.slot .x .xs{display:inline}.log .hd{display:none}.slot{grid-template-columns:52px minmax(0,1fr) auto;padding:0 16px}.slot .a{display:none}.slot .c small{display:none}.lnote{padding:14px 16px}}
 
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line2);border-radius:20px;background:linear-gradient(180deg,var(--s1),var(--bg2));overflow:hidden}
 .how>div{padding:28px 26px 30px}
