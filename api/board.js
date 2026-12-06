@@ -55,7 +55,9 @@ export default async function handler(req) {
     volume: coins.filter((c) => c.checks.score && c.checks.volume).length,
     pass: coins.filter((c) => c.pass).length,
   };
-  return new Response(JSON.stringify({ at: now, rule: RULE, scanned: seen.size, funnel, coins: coins.slice(0, 14) }), {
+  // Bot share over every new coin found, not just the 14 shown.
+  const agg = { vol: coins.reduce((a, c) => a + c.vol, 0), org: coins.reduce((a, c) => a + c.org, 0), coins: coins.length };
+  return new Response(JSON.stringify({ at: now, rule: RULE, scanned: seen.size, funnel, agg, coins: coins.slice(0, 14) }), {
     headers: { 'content-type': 'application/json', 'cache-control': 'public, s-maxage=15, stale-while-revalidate=30' },
   });
 }

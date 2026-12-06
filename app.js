@@ -28,7 +28,7 @@ function classify(list){const by=new Map();for(const t of list){if(!by.has(t.w))
 async function loadBoard(){try{const r=await fetch("/api/board"+(CFG.ca?"?exclude="+CFG.ca:""),{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
 function render(){
  const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
- const tv=cs.reduce((a,c)=>a+c.vol,0),to=cs.reduce((a,c)=>a+c.org,0);
+ const tv=board.agg?board.agg.vol:cs.reduce((a,c)=>a+c.vol,0),to=board.agg?board.agg.org:cs.reduce((a,c)=>a+c.org,0);
  if(tv){const p=(tv-to)/tv*100,el=$('[data-f="hpct"]');if(el){if(el.textContent==="Most")el.textContent="0.0%";roll(el,p,1,"%")}}
  $$('[data-f="scan2"],[data-f="scanned2"]').forEach(e=>e.textContent=board.scanned||cs.length);
  $('[data-f="passing"]').textContent=pass.length;
