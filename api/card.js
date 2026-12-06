@@ -1,6 +1,6 @@
 // Share card images. /api/card?c=<mint> checks a coin live; /api/card?b=<signature> draws a buy,
 // but only if the chain shows that the engine wallet in /config.js made it. Anything else gets the site image.
-export const config = { runtime: 'edge' };
+// Runs on Node (not edge): the image renderer needs WebAssembly, which the edge runtime refuses to compile.
 
 import { ImageResponse } from '@vercel/og';
 import { checkCard, buyCard, fonts } from './_card.js';
@@ -13,8 +13,8 @@ async function image(tree, origin, cache) {
   return new ImageResponse(tree, { width: 1200, height: 630, fonts: await fonts(origin), headers: { 'cache-control': cache } });
 }
 
-export default async function handler(req) {
-  const u = new URL(req.url), origin = u.origin, host = u.host;
+export async function GET(req) {
+  const u = new URL(req.url, 'https://' + (req.headers.get('x-forwarded-host') || req.headers.get('host'))), origin = u.origin, host = u.host;
   const fallback = () => Response.redirect(origin + '/og.jpg', 302);
   const c = u.searchParams.get('c') || '', b = u.searchParams.get('b') || '';
   try {
