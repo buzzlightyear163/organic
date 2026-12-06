@@ -11,7 +11,8 @@ const {
 } = require('@solana/web3.js');
 const bs58mod = require('bs58');
 const bs58 = bs58mod.default || bs58mod;
-const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
+const PumpSdkLib = require('@pump-fun/pump-sdk');
+const { OnlinePumpSdk, PUMP_SDK, canonicalPumpPoolPda, getPumpAmmProgram } = PumpSdkLib;
 
 const DIR = __dirname;
 const ENV = path.join(DIR, '.env');
@@ -184,22 +185,65 @@ function simSummary(v) {
 }
 
 // ---------- steps ----------
-async function pendingFees(ctx) {
-  const bn = await ctx.sdk.getCreatorVaultBalanceBothPrograms(ctx.kp.publicKey);
-  return Number(bn.toString());
+function decodeAcc(program, names, data) {
+  for (const n of names) { try { return program.coder.accounts.decode(n, data); } catch { /* try next name */ } }
+  throw new Error('kunde inte läsa poolkontot');
+}
+const big = (bn) => BigInt(bn ? bn.toString() : '0');
+
+// Where the creator fees sit right now:
+//  vault = already in the creator vaults (pump.fun + PumpSwap), ready to collect
+//  curve = left on the coin's bonding curve by newer trades (must be swept first)
+//  pool  = left in the coin's PumpSwap pool after graduation (must be swept first)
+async function feeState(ctx) {
+  const vault = big(await ctx.sdk.getCreatorVaultBalanceBothPrograms(ctx.kp.publicKey));
+  const out = { vault, curve: 0n, pool: 0n, bc: null, poolAcc: null, creatorOk: true, mint: null };
+  if (ctx.cfg.ownCa) {
+    const mint = new PublicKey(ctx.cfg.ownCa);
+    out.mint = mint;
+    const bc = await ctx.sdk.fetchBondingCurve(mint);
+    out.bc = bc;
+    out.creatorOk = bc.creator.equals(ctx.kp.publicKey);
+    out.curve = big(bc.creatorFee);
+    if (bc.complete) {
+      const info = await ctx.conn.getAccountInfo(canonicalPumpPoolPda(mint));
+      if (info) {
+        const pool = decodeAcc(getPumpAmmProgram(ctx.conn), ['Pool', 'pool'], info.data);
+        out.poolAcc = pool;
+        if (pool.coinCreator && pool.coinCreator.equals(ctx.kp.publicKey)) out.pool = big(pool.creatorFees);
+        else out.creatorOk = false;
+      }
+    }
+  }
+  out.total = out.vault + (out.creatorOk ? out.curve + out.pool : 0n);
+  return out;
 }
 
+async function pendingFees(ctx) { return Number((await feeState(ctx)).total); }
+
 async function claimFees(ctx, { dry = false } = {}) {
-  const pending = await pendingFees(ctx);
-  if (pending < ctx.cfg.minClaim) return { pending, claimed: 0, skipped: true };
-  const ixs = await ctx.sdk.collectCoinCreatorFeeInstructions(ctx.kp.publicKey, ctx.kp.publicKey);
+  const fs0 = await feeState(ctx);
+  const pending = Number(fs0.total);
+  if (fs0.mint && !fs0.creatorOk) {
+    throw new Error('plånboken är inte creator för $ORGANIC (coinen är skapad med holder rewards eller fee sharing, eller med en annan plånbok). Motorn kan då inte hämta avgifterna.');
+  }
+  if (pending < ctx.cfg.minClaim) return { pending, claimed: 0, skipped: true, parts: fs0 };
+  const ixs = [];
+  if (fs0.curve > 0n) {
+    ixs.push(await PUMP_SDK.sweepCreatorFeeInstruction({ payer: ctx.kp.publicKey, mint: fs0.mint, creator: fs0.bc.creator, quoteMint: fs0.bc.quoteMint }));
+  }
+  if (fs0.pool > 0n) {
+    ixs.push(await PUMP_SDK.sweepPoolCreatorFeeInstruction({ payer: ctx.kp.publicKey, mint: fs0.mint, coinCreator: fs0.poolAcc.coinCreator, quoteMint: fs0.poolAcc.quoteMint }));
+  }
+  ixs.push(...await ctx.sdk.collectCoinCreatorFeeInstructions(ctx.kp.publicKey, ctx.kp.publicKey));
   const { tx, lastValidBlockHeight } = await buildTx(ctx.conn, ctx.kp, ixs, ctx.cfg.priority);
   if (dry) {
     const sim = await ctx.conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
-    return { pending, claimed: 0, dry: true, sim: simSummary(sim.value) };
+    return { pending, claimed: 0, dry: true, sim: simSummary(sim.value), parts: fs0 };
   }
   const sig = await sendAndConfirm(ctx.conn, tx, lastValidBlockHeight);
-  return { pending, claimed: pending, sig };
+  // Every bucket read above is moved in full by this transaction, so the claimed amount is exactly what was pending.
+  return { pending, claimed: pending, sig, parts: fs0 };
 }
 
 async function getLeader(ctx) {
@@ -353,16 +397,28 @@ async function status(ctx) {
   return { ...out, state: st, next: nextTopOfHour() };
 }
 
-// Read-only end-to-end check against mainnet for any creator wallet (no key needed).
-async function selftest({ creator, rpc, site, amountSol = 0.01, mint } = {}) {
-  const ctx = makeContext({ publicKey: creator });
-  if (rpc) ctx.conn = new Connection(rpc, 'confirmed'), ctx.sdk = new OnlinePumpSdk(ctx.conn);
+// Read-only end-to-end check against mainnet (no key needed): simulates the fee claim for a coin's real
+// creator (sweep + collect) and a Jupiter buy of the current leader.
+async function selftest({ creator, coin, rpc, site, amountSol = 0.01, mint } = {}) {
+  let ctx = makeContext({ publicKey: creator || '11111111111111111111111111111111' });
+  if (rpc) { ctx.conn = new Connection(rpc, 'confirmed'); ctx.sdk = new OnlinePumpSdk(ctx.conn); }
   if (site) ctx.cfg.site = site.replace(/\/+$/, '');
   ctx.cfg.minClaim = 1;
-  const out = { creator };
+  const out = {};
+  if (coin) {
+    ctx.cfg.ownCa = coin;
+    try {
+      const bc = await ctx.sdk.fetchBondingCurve(new PublicKey(coin));
+      ctx.kp = { publicKey: bc.creator };
+      out.coin = coin; out.curveCreator = bc.creator.toBase58(); out.graduated = bc.complete; out.holderReward = bc.isHolderReward;
+    } catch (e) { out.coinError = e.message; }
+  }
+  out.creator = ctx.kp.publicKey.toBase58();
   try { out.balanceSol = sol(await ctx.conn.getBalance(ctx.kp.publicKey)); } catch (e) { out.balanceError = e.message; }
   try {
     const c = await claimFees(ctx, { dry: true });
+    const p = c.parts || {};
+    out.fees = { vault: sol(p.vault || 0n), curve: sol(p.curve || 0n), pool: sol(p.pool || 0n), creatorOk: p.creatorOk };
     out.pendingSol = sol(c.pending); out.claimSim = c.sim || 'nothing pending';
   } catch (e) { out.claimError = e.message; }
   try {
@@ -379,6 +435,6 @@ async function selftest({ creator, rpc, site, amountSol = 0.01, mint } = {}) {
 
 module.exports = {
   DEFAULTS, readEnv, writeEnv, parseKey, loadConfig, makeContext, loadState, saveState,
-  pendingFees, claimFees, getLeader, buyToken, runCycle, runForever, status, selftest,
+  pendingFees, feeState, claimFees, getLeader, buyToken, runCycle, runForever, status, selftest,
   nextTopOfHour, sol, utc, sv, log, setQuiet,
 };
