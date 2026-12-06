@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0}body{background:#000}#art{width:1000px;height:1000px;position:relative}canvas{position:absolute;inset:0;mix-blend-mode:overlay;opacity:.07}</style></head><body>
+<div id="art">
+<svg viewBox="0 0 1000 1000" width="1000" height="1000" style="display:block">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="44%" r="72%"><stop offset="0" stop-color="#15281f"/><stop offset=".5" stop-color="#0c1712"/><stop offset="1" stop-color="#060b09"/></radialGradient>
+ <linearGradient id="r" x1="86" y1="20" x2="52" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b6f8d2"/><stop offset=".5" stop-color="#93e8b5"/><stop offset="1" stop-color="#62cd93"/></linearGradient>
+ <linearGradient id="l" x1="14" y1="28" x2="50" y2="82" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#86dcaa"/><stop offset="1" stop-color="#2f7d55"/></linearGradient>
+ <linearGradient id="rim" x1="88" y1="19" x2="55" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".6" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+ <filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
+</defs>
+<rect width="1000" height="1000" fill="url(#bg)"/>
+<g transform="translate(190 182) scale(6.2)">
+ <g transform="translate(0 3.2)" opacity=".6" filter="url(#sh)" fill="#000">
+  <path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z"/><path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z"/></g>
+ <path d="M50 83 A46 46 0 0 1 12 27 A46 46 0 0 1 50 83Z" fill="url(#l)" opacity=".92"/>
+ <path d="M50 83 A46 46 0 0 0 88 19 A46 46 0 0 0 50 83Z" fill="url(#r)"/>
+ <path d="M50 83 A46 46 0 0 0 88 19" fill="none" stroke="url(#rim)" stroke-width=".55"/>
+</g>
+</svg>
+<canvas id="g" width="2000" height="2000" style="width:1000px;height:1000px"></canvas>
+</div>
+<script>
+const c=document.getElementById('g'),x=c.getContext('2d'),d=x.createImageData(2000,2000);let s=7;
+const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
+for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
+x.putImageData(d,0,0);window.READY=true;
+</script></body></html>
