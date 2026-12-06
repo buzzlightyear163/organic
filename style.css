@@ -263,3 +263,33 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 .ft2 .brand{color:var(--ink)}
 .ft2 nav{display:flex;gap:22px;flex-wrap:wrap}
 .ft2 a:hover{color:var(--ink)}
+
+/* check any coin */
+.chk{margin-top:28px;padding:26px 26px 22px}
+.chh b{display:block;font-weight:500;font-size:20px;letter-spacing:-.02em}
+.chh small{display:block;margin-top:6px;color:var(--ink3);font-size:14px}
+.chf{display:flex;gap:10px;margin-top:20px}
+.chf input{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:14px var(--mono);outline:none;transition:border-color .2s}
+.chf input::placeholder{color:var(--faint)}
+.chf input:focus{border-color:rgba(143,227,176,.45)}
+.chf .btn{height:48px;padding:0 24px;border-radius:12px}
+.chr{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+.chm{font:13px var(--mono);color:var(--ink3)}
+.chc{display:flex;align-items:center;gap:14px}
+.chc .cn{min-width:0;flex:1}
+.chc .cn b{display:block;font-weight:500;font-size:18px;letter-spacing:-.01em}
+.chc .cn small{display:block;margin-top:2px;font:12px var(--mono);color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.chx{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i n" "v v" "l l";gap:6px 8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.chx .i{grid-area:i;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+.chx .i svg{width:10px;height:10px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chx.ok .i{background:rgba(143,227,176,.12)}.chx.ok .i svg{stroke:var(--mint)}
+.chx.no .i{background:rgba(237,243,239,.06)}.chx.no .i svg{stroke:var(--ink3)}
+.chx .n{grid-area:n;font-size:13.5px;color:var(--ink2)}
+.chx .v{grid-area:v;font:500 15px var(--mono);color:var(--ink)}
+.chx.no .v{color:var(--ink3)}
+.chx .l{grid-area:l;font:11.5px var(--mono);color:var(--faint)}
+.chn{margin:16px 0 0;font-size:14px;color:var(--ink2)}
+.chn a{color:var(--mint);margin-left:6px;white-space:nowrap}
+@media (max-width:760px){.chl{grid-template-columns:repeat(2,minmax(0,1fr))}.chc .chip{display:none}}
+@media (max-width:560px){.chk{padding:20px 18px 18px}.chf{flex-direction:column}.chf input{flex:none;width:100%}.chf .btn{width:100%}}

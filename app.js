@@ -123,6 +123,26 @@ loadBoard();setInterval(loadBoard,2e4);setInterval(poll,2500);
 loadBuys();setInterval(loadBuys,6e4);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard();poll()}});
 
+// Check any coin against the rule
+{const f=$("[data-chk]"),out=$("[data-chr]");
+ const row=(ok,name,val,lim)=>`<div class="chx ${ok?"ok":"no"}"><span class="i">${ok?OK:NO}</span><span class="n">${name}</span><span class="v">${val}</span><span class="l">${lim}</span></div>`;
+ async function run(ca){out.hidden=false;out.innerHTML=`<div class="chm">Checking on Jupiter…</div>`;
+  try{const r=await fetch(`/api/check?mint=${encodeURIComponent(ca)}`);const j=await r.json();
+   if(j.error){out.innerHTML=`<div class="chm">${esc(j.error)}</div>`;return}
+   if(!j.found){out.innerHTML=`<div class="chm">Jupiter doesn’t know this coin yet.</div>`;return}
+   const c=j.coin,k=j.checks,fails=[!k.fresh&&"age",!k.score&&"score",!k.volume&&"volume",!k.launchpad&&"launch"].filter(Boolean);
+   let note="";
+   if(j.pass&&board){const passing=board.coins.filter(x=>x.pass&&x.id!==CFG.ca);const rank=passing.filter(x=>x.id!==c.id&&x.score>c.score).length+1;
+    note=rank===1?`Highest score that passes right now. $ORGANIC buys it at the top of the hour unless something beats it.`:`Passes, and ranks #${rank} right now. Only #1 gets bought.`}
+   else if(j.pass)note="Passes every check.";
+   else note=`Doesn’t pass: ${fails.join(", ")}. $ORGANIC won’t buy it.`;
+   out.innerHTML=`<div class="chc"><span class="av" data-chav></span><div class="cn"><b>${esc(c.symbol)}</b><small>${esc(c.name||"")}${c.launchpad?" · "+esc(c.launchpad):""}${c.mcap?" · MC "+usdK(c.mcap):""}</small></div><span class="chip ${j.pass?"top":""}">${j.pass?"Passes the rule":"Fails: "+fails.join(", ")}</span></div>
+    <div class="chl">${row(k.fresh,"New",c.ageMs!=null?age(c.ageMs)+" old":"unknown age","≤ 7 days")}${row(k.score,"Real buyers","score "+c.score.toFixed(2),"≥ 55")}${row(k.volume,"Actually traded",usd2(c.vol)+" / 1 h","≥ $20K")}${row(k.launchpad,"A real launch",c.excluded.length?esc(c.excluded[0])+" token":c.launchpad?esc(c.launchpad):"no launchpad","launchpad")}</div>
+    <p class="chn">${note} <a href="https://jup.ag/tokens/${esc(c.id)}" target="_blank" rel="noopener">Open on Jupiter ↗</a></p>`;
+   avatar($("[data-chav]",out),c)}
+  catch(e){out.innerHTML=`<div class="chm">Couldn’t reach Jupiter. Try again in a moment.</div>`}}
+ if(f){f.addEventListener("submit",e=>{e.preventDefault();const ca=f.ca.value.trim();if(ca)run(ca)});
+  f.ca.addEventListener("paste",()=>setTimeout(()=>{const ca=f.ca.value.trim();if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca))run(ca)},0))}}
 if(CFG.ca){const box=$("[data-ca]");box.hidden=false;$("[data-cav]").textContent=CFG.ca;
  $("[data-copy]").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(CFG.ca);e.target.textContent="Copied"}catch(err){e.target.textContent="Select and copy"}setTimeout(()=>e.target.textContent="Copy CA",1600)});
  $$('a[href="https://pump.fun"]').forEach(a=>a.href="https://pump.fun/coin/"+CFG.ca)}
