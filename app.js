@@ -2,6 +2,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const pad=n=>String(n).padStart(2,"0");
 const CFG=window.ORGANIC||{};
+const API=(CFG.api||"").replace(/\/$/,"");
 document.querySelectorAll("[data-minbuy]").forEach(e=>e.textContent=CFG.minBuy||1);
 const esc=v=>String(v??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 const usd2=n=>n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+n.toFixed(2);
@@ -31,7 +32,7 @@ function classify(list){const by=new Map();for(const t of list){if(!by.has(t.w))
  for(const a of by.values()){a.sort((x,y)=>x.t-y.t);let lo=0,hi=0;for(let i=0;i<a.length;i++){while(a[i].t-a[lo].t>3e5)lo++;while(hi<a.length&&a[hi].t-a[i].t<=3e5)hi++;
   const t=a[i];const tag=t.mev?"MEV":t.tags.find(x=>BOT.has(x));t.bot=!!tag||(hi-lo)>=3;t.why=tag||((hi-lo)>=3?"repeat wallet":"")}}}
 
-async function loadBoard(){try{const r=await fetch("/api/board"+(CFG.ca?"?exclude="+CFG.ca:""),{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
+async function loadBoard(){try{const r=await fetch(API+"/api/board"+(CFG.ca?"?exclude="+CFG.ca:""),{cache:"no-store"});if(!r.ok)throw 0;board=await r.json();render()}catch(e){}}
 function render(){
  const cs=board.coins,pass=cs.filter(c=>c.pass),L=pass[0]||cs[0];
  const tv=board.agg?board.agg.vol:cs.reduce((a,c)=>a+c.vol,0),to=board.agg?board.agg.org:cs.reduce((a,c)=>a+c.org,0);
@@ -57,7 +58,7 @@ function buildLanes(top){const box=$("[data-lanes]");box.innerHTML="";lanes=top.
 const ro=new ResizeObserver(es=>es.forEach(e=>{const l=lanes.find(x=>x.cv===e.target);if(!l)return;const d=Math.min(2,devicePixelRatio||1);l.W=e.contentRect.width;l.H=e.contentRect.height;l.cv.width=Math.round(l.W*d);l.cv.height=Math.round(l.H*d);l.ctx=l.cv.getContext("2d");l.ctx.setTransform(d,0,0,d,0,0)}));
 
 async function poll(){if(!lanes.length)return;const ms=lanes.map(l=>l.c.id);
- try{const r=await fetch(`/api/txs?mints=${ms.join(",")}&limit=${first?100:50}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();first=false;
+ try{const r=await fetch(`${API}/api/txs?mints=${ms.join(",")}&limit=${first?100:50}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();first=false;
   for(const m of ms){if(!buf.has(m))buf.set(m,new Map());const b=buf.get(m);for(const t of(j.txs[m]||[]))if(!b.has(t.id)){t.m=m;b.set(t.id,t)}
    const cut=Date.now()-KEEP;for(const[k,t]of b)if(t.t<cut)b.delete(k);classify([...b.values()])}}catch(e){}}
 const feed=$("[data-feed]");
@@ -100,7 +101,7 @@ function renderTable(cs){
 }
 
 let buys=null;
-async function loadBuys(){if(!CFG.engine)return;try{const r=await fetch(`/api/buys?w=${CFG.engine}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j.buys)throw 0;buys=j;renderSlots.key=null;renderSlots()}catch(e){}}
+async function loadBuys(){if(!CFG.engine)return;try{const r=await fetch(`${API}/api/buys?w=${CFG.engine}`,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j.buys)throw 0;buys=j;renderSlots.key=null;renderSlots()}catch(e){}}
 const isToday=t=>new Date(t).toISOString().slice(0,10)===new Date().toISOString().slice(0,10);
 const hm=t=>{const d=new Date(t);return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`};
 const day=t=>new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
@@ -134,7 +135,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadBoard
 {const f=$("[data-chk]"),out=$("[data-chr]");
  const row=(ok,name,val,lim)=>`<div class="chx ${ok===null?"wait":ok?"ok":"no"}"><span class="i">${ok===null?WAIT:ok?OK:NO}</span><span class="n">${name}</span><span class="v">${val}</span><span class="l">${lim}</span></div>`;
  async function run(ca,hero){out.hidden=false;out.innerHTML=`<div class="chm">Checking on Jupiter…</div>`;const say=m=>{out.innerHTML=`<div class="chm">${m}</div>`;if(hero)hero.innerHTML=`<div class="hm">${m}</div>`};if(hero){hero.hidden=false;hero.innerHTML=`<div class="hm">Checking on Jupiter…</div>`}
-  try{const r=await fetch(`/api/check?mint=${encodeURIComponent(ca)}`);const j=await r.json();
+  try{const r=await fetch(`${API}/api/check?mint=${encodeURIComponent(ca)}`);const j=await r.json();
    if(j.error){say(esc(j.error));return}
    if(!j.found){say("Jupiter doesn’t know this coin yet.");return}
    const c=j.coin,k=j.checks,pend=!!j.pending,fails=[!k.fresh&&"age",!pend&&!k.score&&"score",!k.volume&&"volume",!k.launchpad&&"launch"].filter(Boolean);
