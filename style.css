@@ -1,4 +1,4 @@
-:root{--bg:#050909;--bg2:#080c0c;--s1:#0b1010;--s2:#111817;--s3:#17201e;--line:rgba(220,240,228,.07);--line2:rgba(220,240,228,.11);--mline:rgba(160,235,163,.26);
+:root{--bg:#06140e;--bg2:#091a12;--s1:#0c2017;--s2:#11291e;--s3:#183326;--line:rgba(220,240,228,.07);--line2:rgba(220,240,228,.11);--mline:rgba(160,235,163,.26);
 --ink:#edf3ef;--ink2:rgba(237,243,239,.72);--ink3:rgba(237,243,239,.48);--faint:rgba(237,243,239,.24);
 --mint:#a0eba3;--deep:#1E7A4C;--ease:cubic-bezier(.16,1,.3,1);
 --sans:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,monospace;color-scheme:dark}
@@ -199,7 +199,7 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 .page{position:relative;z-index:1}
 .leaf{display:block}
 .top{position:sticky;top:0;z-index:30;border-bottom:1px solid transparent;transition:background-color .3s,border-color .3s}
-.top.on{background:rgba(5,9,9,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom-color:var(--line)}
+.top.on{background:rgba(6,20,14,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom-color:var(--line)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
 .brand{display:flex;align-items:center;gap:13px;font-weight:600;font-size:21px;letter-spacing:.005em}
 .brand .leaf{width:34px;height:29px}
@@ -281,7 +281,7 @@ h1 em{font-style:normal;color:var(--mint);font-variant-numeric:tabular-nums}
 .hres .hr3{margin-top:10px;font-size:13px;color:var(--ink2)}
 .hres .hr3 a{color:var(--mint);margin-left:4px}.hres .hr3 a+a{margin-left:12px}
 
-.win{position:relative;margin-top:6px;border:1px solid rgba(220,240,228,.13);border-radius:11px;background:linear-gradient(180deg,#0d1312 0%,#090d0d 40%,#080c0c 100%);
+.win{position:relative;margin-top:6px;border:1px solid rgba(220,240,228,.13);border-radius:11px;background:linear-gradient(180deg,#0f2419 0%,#0a1b13 40%,#091a12 100%);
  box-shadow:0 40px 120px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.03);overflow:hidden}
 .wh{display:flex;align-items:center;justify-content:space-between;gap:12px;height:50px;margin:0 16px;padding:0 2px 0 12px;border-bottom:1px solid var(--line)}
 .wh .who{display:flex;align-items:center;gap:17px;font-weight:600;font-size:15px;letter-spacing:-.005em}
@@ -298,7 +298,7 @@ h1 em{font-style:normal;color:var(--mint);font-variant-numeric:tabular-nums}
 .lead .coin{grid-area:coin;align-self:end;transition:opacity .4s}
 .lead.wait .coin,.lead.wait .checks{opacity:.45}
 .coin{display:flex;align-items:center;gap:11px}
-.av{flex:none;width:36px;height:36px;border-radius:50%;background:#0b1111;border:1px solid var(--line2);overflow:hidden;display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink3)}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:#0d2118;border:1px solid var(--line2);overflow:hidden;display:grid;place-items:center;font:500 11px var(--mono);color:var(--ink3)}
 .av img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
 .av.sm{width:20px;height:20px;font-size:7.5px}
 .cn b{display:flex;align-items:center;font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1.1}
@@ -319,7 +319,7 @@ h1 em{font-style:normal;color:var(--mint);font-variant-numeric:tabular-nums}
 .when span:last-child b{color:var(--mint)}
 @media (max-width:560px){.ring{width:84px;height:84px}.ring .c b{font-size:20px}.lead{padding:14px;gap:10px}.cn b{font-size:19px}.lead{grid-template-areas:"coin ring" "checks checks" "when when"}.checks{display:grid;grid-template-columns:1fr 1fr}.ck{padding:0 8px 0 7px;font-size:11px}}
 
-.lanes{margin-top:9px;border:1px solid rgba(220,240,228,.08);border-radius:8px;background:rgba(8,12,12,.6);overflow:hidden}
+.lanes{margin-top:9px;border:1px solid rgba(220,240,228,.08);border-radius:8px;background:rgba(9,26,18,.6);overflow:hidden}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:10px;height:34px;padding:0 14px;font-size:12.5px;color:var(--ink2)}
 .lh b{color:var(--ink);font-weight:600}
 .key{display:flex;gap:15px;font-size:12px;color:var(--ink2)}
