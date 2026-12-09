@@ -2,7 +2,7 @@
 // No JSX, so every node is { type, props: { style, children } }.
 
 const C = {
-  bg: '#070d0a', s1: '#0e1814', s2: '#132019', s3: '#182a21',
+  bg: '#06140e', s1: '#0c2017', s2: '#11291e', s3: '#183326',
   ink: '#edf3ef', ink2: 'rgba(237,243,239,0.72)', ink3: 'rgba(237,243,239,0.48)', faint: 'rgba(237,243,239,0.24)',
   line: 'rgba(220,240,228,0.09)', line2: 'rgba(220,240,228,0.14)', mint: '#8fe3b0', deep: '#06130c',
 };
@@ -49,7 +49,7 @@ function frame(pill, body, footL, footR) {
   return h('div', {
     width: 1200, height: 630, flexDirection: 'column', padding: '54px 64px 50px', fontFamily: SANS, color: C.ink,
     backgroundColor: C.bg,
-    backgroundImage: 'radial-gradient(circle at 88% -10%, rgba(143,227,176,0.20), rgba(7,13,10,0) 52%), linear-gradient(180deg, #0f1f17 0%, #070d0a 72%)',
+    backgroundImage: 'radial-gradient(circle at 88% -10%, rgba(143,227,176,0.20), rgba(6,20,14,0) 52%), linear-gradient(180deg, #0f2419 0%, #06140e 72%)',
   },
   h('div', { position: 'absolute', top: 0, left: 0, width: 1200, height: 630,
     backgroundImage: 'radial-gradient(rgba(220,240,228,0.075) 1.2px, rgba(0,0,0,0) 1.4px)', backgroundSize: '24px 24px' }),
