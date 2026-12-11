@@ -204,7 +204,7 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
 .brand{display:flex;align-items:center;gap:13px;font-weight:600;font-size:21px;letter-spacing:.005em}
 .brand .leaf{width:34px;height:29px}
 .nav{position:relative}
-.navl{position:absolute;left:50%;top:0;bottom:0;display:flex;gap:35px;align-items:center;padding:0 20px;transform:translateX(calc(-50% - 42px))}
+.navl{position:relative;align-self:stretch;margin:0 auto;display:flex;gap:35px;align-items:center;padding:0 20px;min-width:0}
 .navl::after{content:"";position:absolute;left:0;right:0;bottom:13px;height:1px;background:linear-gradient(90deg,transparent,rgba(220,240,228,.09) 18%,rgba(220,240,228,.09) 82%,transparent)}
 .navl a{position:relative;font-size:13px;color:var(--ink2);transition:color .2s;padding:6px 0}
 .navl a:hover{color:var(--ink)}
@@ -220,7 +220,8 @@ footer.wrap{margin-top:clamp(56px,6vw,88px)}
  box-shadow:0 0 0 1px rgba(160,235,163,.5),0 0 22px -2px rgba(160,235,163,.45);transition:background .2s,transform .2s var(--ease)}
 .bbuy:hover{background:#b3f1b5;transform:translateY(-1px)}
 svg.ar{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:900px){.navl{display:none}}
+@media (max-width:1180px){.top .livepill .clock{display:none}.navl{gap:26px}}
+@media (max-width:960px){.navl{display:none}}
 @media (max-width:560px){.livepill .clock{display:none}.brand{font-size:17px}.brand .leaf{width:30px;height:26px}}
 
 .hero{position:relative;padding:24px 0 84px;overflow:hidden}
